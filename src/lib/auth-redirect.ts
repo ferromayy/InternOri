@@ -1,66 +1,47 @@
 /** Rutas internas permitidas después del login (evita open redirect). */
 export function safeRedirectPath(from: string | null | undefined): string {
-  if (!from || typeof from !== "string") return "/dashboard";
+  if (!from || typeof from !== "string") return "/dashboard/v2";
 
   let path = from.trim();
-  if (!path.startsWith("/")) return "/dashboard";
-  if (path.startsWith("//")) return "/dashboard";
-  if (path.includes("://")) return "/dashboard";
+  if (!path.startsWith("/")) return "/dashboard/v2";
+  if (path.startsWith("//")) return "/dashboard/v2";
+  if (path.includes("://")) return "/dashboard/v2";
 
-  // Solo rutas del dashboard (y subrutas)
-  if (path === "/") return "/dashboard";
-  if (!path.startsWith("/dashboard")) return "/dashboard";
+  if (path === "/" || path === "/dashboard") return "/dashboard/v2";
+  if (!path.startsWith("/dashboard/v2")) return "/dashboard/v2";
 
   return path;
 }
 
 const ROUTE_LABELS: Record<string, string> = {
-  "/dashboard": "Resumen",
-  "/dashboard/inventario": "Inventario",
-  "/dashboard/inventario/cafe-verde": "Café verde · Nuevo ingreso",
-  "/dashboard/inventario/cafe-tostado": "Café tostado · Nuevo tueste",
-  "/dashboard/inventario/packaging": "Packaging",
-  "/dashboard/inventario/packaging/componentes": "Packaging · Componentes",
-  "/dashboard/inventario/packaging/recetas": "Packaging · Recetas",
-  "/dashboard/inventario/packaging/compatibilidad": "Packaging · Compatibilidad",
-  "/dashboard/inventario/producto-terminado": "Producto terminado",
-  "/dashboard/inventario/producto-terminado/producir": "Producir",
-  "/dashboard/inventario/producto-terminado/capacidad": "Capacidad",
-  "/dashboard/inventario/producto-terminado/stock": "Stock final",
+  "/dashboard/v2": "Inicio",
+  "/dashboard/v2/registro-egresos": "Libro de egresos",
+  "/dashboard/v2/registro-egresos/nuevo": "Nuevo egreso",
+  "/dashboard/v2/productos-servicios": "Productos y servicios",
+  "/dashboard/v2/productos-servicios/packaging-hecho": "Packaging hecho",
+  "/dashboard/v2/productos-servicios/nuevo": "Nuevo producto / servicio",
+  "/dashboard/v2/produccion": "Producción",
 };
 
 export function labelRedirectPath(path: string): string {
-  const base = path.split("#")[0] ?? path;
+  const base = path.split("#")[0]?.split("?")[0] ?? path;
   if (ROUTE_LABELS[base]) return ROUTE_LABELS[base];
-  if (base.startsWith("/dashboard/inventario")) return "Inventario";
+  if (base.startsWith("/dashboard/v2")) return "Módulo v2";
   return "tu destino";
 }
 
 /** Enlaces para guardar en el celular (formularios de carga). */
-/** ?focus= se conserva en el login (el #ancla no llega al servidor). */
 export const QUICK_FORM_LINKS = [
   {
-    href: "/dashboard/inventario/cafe-verde?focus=formulario",
-    label: "Nuevo ingreso café verde",
+    href: "/dashboard/v2/registro-egresos/nuevo",
+    label: "Nuevo egreso",
   },
   {
-    href: "/dashboard/inventario/cafe-tostado?focus=formulario",
-    label: "Nuevo tueste",
+    href: "/dashboard/v2/productos-servicios/nuevo",
+    label: "Nuevo producto / servicio",
   },
   {
-    href: "/dashboard/inventario/packaging/componentes?focus=formulario",
-    label: "Nuevo componente",
-  },
-  {
-    href: "/dashboard/inventario/packaging/componentes?focus=ingreso",
-    label: "Ingreso de stock packaging",
-  },
-  {
-    href: "/dashboard/inventario/producto-terminado/producir?focus=formulario",
-    label: "Producir",
-  },
-  {
-    href: "/dashboard/inventario/producto-terminado/stock?focus=venta",
-    label: "Registrar venta",
+    href: "/dashboard/v2/produccion",
+    label: "Producción · tueste / fraccionado",
   },
 ] as const;

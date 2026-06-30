@@ -41,8 +41,8 @@ export function MobileNav() {
         />
         <aside className="absolute inset-y-0 left-0 flex w-[min(100%,18rem)] max-w-[85vw] flex-col border-r border-zinc-200 bg-white shadow-2xl dark:border-zinc-800 dark:bg-zinc-900">
           <div className="flex shrink-0 items-center justify-between border-b border-zinc-100 px-4 py-3 pt-[max(0.75rem,env(safe-area-inset-top))] dark:border-zinc-800">
-            <Link href="/dashboard" onClick={() => setOpen(false)} className="min-w-0">
-              <span className="text-xs font-semibold uppercase tracking-wider text-amber-700 dark:text-amber-400">
+            <Link href="/dashboard/v2" onClick={() => setOpen(false)} className="min-w-0">
+              <span className="text-xs font-semibold uppercase tracking-wider text-sky-700 dark:text-sky-400">
                 InternOri
               </span>
               <span className="block text-base font-semibold text-zinc-900 dark:text-zinc-50">Menú</span>
@@ -58,10 +58,10 @@ export function MobileNav() {
           </div>
 
           <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 py-4 pb-[max(1rem,env(safe-area-inset-bottom))]">
-            <p className="mb-2 px-1 text-xs font-semibold uppercase tracking-wider text-amber-800 dark:text-amber-300">
-              Cargar datos
+            <p className="mb-2 px-1 text-xs font-semibold uppercase tracking-wider text-sky-800 dark:text-sky-300">
+              Acceso rápido
             </p>
-            <ul className="mb-6 space-y-0.5 rounded-xl border border-amber-200/60 bg-amber-50/50 p-1 dark:border-amber-900/40 dark:bg-amber-950/20">
+            <ul className="mb-6 space-y-0.5 rounded-xl border border-sky-200/60 bg-sky-50/50 p-1 dark:border-sky-900/40 dark:bg-sky-950/20">
               {QUICK_FORM_LINKS.map((item) => (
                 <li key={item.href}>
                   <Link
