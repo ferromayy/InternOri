@@ -3,14 +3,21 @@
 import { formatFecha, formatGr } from "@/lib/v2/produccion/fraccionado/format";
 import type { FraccionadoListItem } from "@/lib/v2/produccion/fraccionado/list-types";
 import { kgToGr } from "@/lib/v2/produccion/types";
+import { confirmDelete, RowActions } from "@/components/v2/ui/RowActions";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { cardClass, inputClass, sectionTitleClass } from "../registro-egresos/ui/form-styles";
 
-export function FraccionadoHistorialTable({ reloadKey = 0 }: { reloadKey?: number }) {
+type Props = {
+  reloadKey?: number;
+  onEdit?: (item: FraccionadoListItem) => void;
+};
+
+export function FraccionadoHistorialTable({ reloadKey = 0, onEdit }: Props) {
   const [items, setItems] = useState<FraccionadoListItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [busqueda, setBusqueda] = useState("");
+  const [deletingId, setDeletingId] = useState<string | null>(null);
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -33,6 +40,28 @@ export function FraccionadoHistorialTable({ reloadKey = 0 }: { reloadKey?: numbe
   useEffect(() => {
     void load();
   }, [load, reloadKey]);
+
+  async function onDelete(item: FraccionadoListItem) {
+    const ok = await confirmDelete(
+      `¿Eliminar el fraccionado ${item.codigo}?\nSe devolverá el packaging hecho y el café tostado al stock del tueste.`,
+    );
+    if (!ok) return;
+    setDeletingId(item.id);
+    setError(null);
+    try {
+      const res = await fetch(`/api/v2/produccion/fraccionado/${item.id}`, { method: "DELETE" });
+      const data = await res.json();
+      if (!res.ok) {
+        setError(data.hint ? `${data.error}. ${data.hint}` : (data.error ?? "No se pudo eliminar"));
+        return;
+      }
+      await load();
+    } catch {
+      setError("Error de red al eliminar.");
+    } finally {
+      setDeletingId(null);
+    }
+  }
 
   const filtrados = useMemo(() => {
     const q = busqueda.trim().toLowerCase();
@@ -92,7 +121,7 @@ export function FraccionadoHistorialTable({ reloadKey = 0 }: { reloadKey?: numbe
         </p>
       ) : (
         <div className="overflow-x-auto rounded-xl border border-zinc-200 dark:border-zinc-800">
-          <table className="w-full min-w-[1080px] text-left text-sm">
+          <table className="w-full min-w-[1180px] text-left text-sm">
             <thead className="border-b border-zinc-200 bg-zinc-50 text-xs uppercase tracking-wider text-zinc-500 dark:border-zinc-800 dark:bg-zinc-950/50">
               <tr>
                 <th className="px-4 py-3 font-medium">Código</th>
@@ -104,6 +133,7 @@ export function FraccionadoHistorialTable({ reloadKey = 0 }: { reloadKey?: numbe
                 <th className="px-4 py-3 font-medium">Peso/u (gr)</th>
                 <th className="px-4 py-3 font-medium">Unidades</th>
                 <th className="px-4 py-3 font-medium">Tostado (gr)</th>
+                <th className="px-4 py-3 font-medium text-right">Acciones</th>
               </tr>
             </thead>
             <tbody>
@@ -128,6 +158,13 @@ export function FraccionadoHistorialTable({ reloadKey = 0 }: { reloadKey?: numbe
                   <td className="px-4 py-3 tabular-nums">{formatGr(item.peso_unidad_gr)}</td>
                   <td className="px-4 py-3 tabular-nums">{item.cantidad_unidades}</td>
                   <td className="px-4 py-3 tabular-nums">{formatGr(kgToGr(item.kg_tostado_usado))}</td>
+                  <td className="px-4 py-3">
+                    <RowActions
+                      deleting={deletingId === item.id}
+                      onEdit={onEdit ? () => onEdit(item) : undefined}
+                      onDelete={() => void onDelete(item)}
+                    />
+                  </td>
                 </tr>
               ))}
             </tbody>

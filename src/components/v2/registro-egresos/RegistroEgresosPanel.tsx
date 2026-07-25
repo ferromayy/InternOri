@@ -11,8 +11,10 @@ import {
 } from "@/lib/v2/registro-egresos/format";
 import type { EgresoListItem } from "@/lib/v2/registro-egresos/list-types";
 import type { TipoOperacion } from "@/lib/v2/registro-egresos/types";
+import { confirmDelete, RowActions } from "@/components/v2/ui/RowActions";
 import Link from "next/link";
 import { Fragment, useCallback, useEffect, useMemo, useState } from "react";
+import { useRouter } from "next/navigation";
 
 function StatCard({ label, value, sub }: { label: string; value: string; sub?: string }) {
   return (
@@ -100,12 +102,14 @@ function DetalleRow({ item }: { item: EgresoListItem }) {
 }
 
 export function RegistroEgresosPanel() {
+  const router = useRouter();
   const [items, setItems] = useState<EgresoListItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [busqueda, setBusqueda] = useState("");
   const [filtroOperacion, setFiltroOperacion] = useState<TipoOperacion | "">("");
   const [expandido, setExpandido] = useState<string | null>(null);
+  const [deletingId, setDeletingId] = useState<string | null>(null);
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -128,6 +132,29 @@ export function RegistroEgresosPanel() {
   useEffect(() => {
     load();
   }, [load]);
+
+  async function onDelete(item: EgresoListItem) {
+    const ok = await confirmDelete(
+      `¿Eliminar el egreso «${item.descripcion}»?\nEsta acción no se puede deshacer.`,
+    );
+    if (!ok) return;
+    setDeletingId(item.id);
+    setError(null);
+    try {
+      const res = await fetch(`/api/v2/registro-egresos/${item.id}`, { method: "DELETE" });
+      const data = await res.json();
+      if (!res.ok) {
+        setError(data.hint ? `${data.error}. ${data.hint}` : (data.error ?? "No se pudo eliminar"));
+        return;
+      }
+      if (expandido === item.id) setExpandido(null);
+      await load();
+    } catch {
+      setError("Error de red al eliminar.");
+    } finally {
+      setDeletingId(null);
+    }
+  }
 
   const filtrados = useMemo(() => {
     const q = busqueda.trim().toLowerCase();
@@ -264,7 +291,7 @@ export function RegistroEgresosPanel() {
                   <th className="px-4 py-3 font-medium">Descripción</th>
                   <th className="px-4 py-3 font-medium">Proveedor</th>
                   <th className="px-4 py-3 font-medium text-right">Monto</th>
-                  <th className="px-4 py-3 font-medium" />
+                  <th className="px-4 py-3 font-medium text-right">Acciones</th>
                 </tr>
               </thead>
               <tbody>
@@ -272,10 +299,7 @@ export function RegistroEgresosPanel() {
                   const abierto = expandido === item.id;
                   return (
                     <Fragment key={item.id}>
-                      <tr
-                        key={item.id}
-                        className="border-b border-zinc-100 dark:border-zinc-800"
-                      >
+                      <tr className="border-b border-zinc-100 dark:border-zinc-800">
                         <td className="px-4 py-3 whitespace-nowrap">
                           {formatFecha(item.fecha_egreso ?? item.created_at)}
                         </td>
@@ -294,14 +318,23 @@ export function RegistroEgresosPanel() {
                         <td className="px-4 py-3 text-right font-medium tabular-nums whitespace-nowrap">
                           {formatMontoArs(item.monto_total)}
                         </td>
-                        <td className="px-4 py-3 text-right">
-                          <button
-                            type="button"
-                            onClick={() => setExpandido(abierto ? null : item.id)}
-                            className="rounded-lg px-2 py-1 text-xs font-medium text-sky-700 hover:bg-sky-50 dark:text-sky-400 dark:hover:bg-sky-950/50"
-                          >
-                            {abierto ? "Cerrar" : "Ver"}
-                          </button>
+                        <td className="px-4 py-3">
+                          <div className="flex flex-wrap items-center justify-end gap-1">
+                            <button
+                              type="button"
+                              onClick={() => setExpandido(abierto ? null : item.id)}
+                              className="rounded-lg px-2 py-1 text-xs font-medium text-zinc-600 hover:bg-zinc-100 dark:text-zinc-400 dark:hover:bg-zinc-800"
+                            >
+                              {abierto ? "Cerrar" : "Ver"}
+                            </button>
+                            <RowActions
+                              deleting={deletingId === item.id}
+                              onEdit={() =>
+                                router.push(`/dashboard/v2/registro-egresos/${item.id}/editar`)
+                              }
+                              onDelete={() => void onDelete(item)}
+                            />
+                          </div>
                         </td>
                       </tr>
                       {abierto ? (

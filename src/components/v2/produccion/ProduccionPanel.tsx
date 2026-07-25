@@ -1,5 +1,7 @@
 "use client";
 
+import type { FraccionadoListItem } from "@/lib/v2/produccion/fraccionado/list-types";
+import type { TuesteListItem } from "@/lib/v2/produccion/list-types";
 import Link from "next/link";
 import { useState } from "react";
 import { FraccionadoForm } from "./FraccionadoForm";
@@ -19,6 +21,8 @@ export function ProduccionPanel() {
   const [proceso, setProceso] = useState<Proceso>("tueste");
   const [tuesteReloadKey, setTuesteReloadKey] = useState(0);
   const [fraccionadoReloadKey, setFraccionadoReloadKey] = useState(0);
+  const [editingTueste, setEditingTueste] = useState<TuesteListItem | null>(null);
+  const [editingFraccionado, setEditingFraccionado] = useState<FraccionadoListItem | null>(null);
 
   return (
     <div className="mx-auto max-w-5xl space-y-8">
@@ -44,7 +48,11 @@ export function ProduccionPanel() {
           <button
             key={tab.id}
             type="button"
-            onClick={() => setProceso(tab.id)}
+            onClick={() => {
+              setProceso(tab.id);
+              setEditingTueste(null);
+              setEditingFraccionado(null);
+            }}
             className={`rounded-t-lg px-4 py-2 text-sm font-medium transition-colors ${
               proceso === tab.id
                 ? "bg-sky-700 text-white"
@@ -59,24 +67,42 @@ export function ProduccionPanel() {
       {proceso === "tueste" ? (
         <>
           <TuesteForm
+            editingItem={editingTueste}
+            onCancelEdit={() => setEditingTueste(null)}
             onSaved={() => {
+              setEditingTueste(null);
               setTuesteReloadKey((k) => k + 1);
               setFraccionadoReloadKey((k) => k + 1);
             }}
           />
-          <TuesteHistorialTable reloadKey={tuesteReloadKey} />
+          <TuesteHistorialTable
+            reloadKey={tuesteReloadKey}
+            onEdit={(item) => {
+              setEditingTueste(item);
+              window.scrollTo({ top: 0, behavior: "smooth" });
+            }}
+          />
           <TuesteSalidasTable reloadKey={tuesteReloadKey} />
         </>
       ) : (
         <>
           <FraccionadoForm
             reloadKey={fraccionadoReloadKey}
+            editingItem={editingFraccionado}
+            onCancelEdit={() => setEditingFraccionado(null)}
             onSaved={() => {
+              setEditingFraccionado(null);
               setFraccionadoReloadKey((k) => k + 1);
               setTuesteReloadKey((k) => k + 1);
             }}
           />
-          <FraccionadoHistorialTable reloadKey={fraccionadoReloadKey} />
+          <FraccionadoHistorialTable
+            reloadKey={fraccionadoReloadKey}
+            onEdit={(item) => {
+              setEditingFraccionado(item);
+              window.scrollTo({ top: 0, behavior: "smooth" });
+            }}
+          />
         </>
       )}
     </div>

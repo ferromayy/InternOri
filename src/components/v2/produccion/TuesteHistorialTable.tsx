@@ -3,6 +3,7 @@
 import { formatFecha, formatGr, formatPctMerma, formatTemperatura } from "@/lib/v2/produccion/format";
 import type { TuesteListItem } from "@/lib/v2/produccion/list-types";
 import { kgToGr } from "@/lib/v2/produccion/types";
+import { confirmDelete, RowActions } from "@/components/v2/ui/RowActions";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { TuesteAlogCell } from "./TuesteAlogCell";
 import { cardClass, inputClass, sectionTitleClass } from "../registro-egresos/ui/form-styles";
@@ -22,11 +23,17 @@ function alogFiles(item: TuesteListItem) {
   );
 }
 
-export function TuesteHistorialTable({ reloadKey = 0 }: { reloadKey?: number }) {
+type Props = {
+  reloadKey?: number;
+  onEdit?: (item: TuesteListItem) => void;
+};
+
+export function TuesteHistorialTable({ reloadKey = 0, onEdit }: Props) {
   const [items, setItems] = useState<TuesteListItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [busqueda, setBusqueda] = useState("");
+  const [deletingId, setDeletingId] = useState<string | null>(null);
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -49,6 +56,28 @@ export function TuesteHistorialTable({ reloadKey = 0 }: { reloadKey?: number }) 
   useEffect(() => {
     void load();
   }, [load, reloadKey]);
+
+  async function onDelete(item: TuesteListItem) {
+    const ok = await confirmDelete(
+      `¿Eliminar el tueste ${item.codigo}?\nSolo se puede si no tiene fraccionados.`,
+    );
+    if (!ok) return;
+    setDeletingId(item.id);
+    setError(null);
+    try {
+      const res = await fetch(`/api/v2/produccion/tueste/${item.id}`, { method: "DELETE" });
+      const data = await res.json();
+      if (!res.ok) {
+        setError(data.hint ? `${data.error}. ${data.hint}` : (data.error ?? "No se pudo eliminar"));
+        return;
+      }
+      await load();
+    } catch {
+      setError("Error de red al eliminar.");
+    } finally {
+      setDeletingId(null);
+    }
+  }
 
   const filtrados = useMemo(() => {
     const q = busqueda.trim().toLowerCase();
@@ -130,6 +159,7 @@ export function TuesteHistorialTable({ reloadKey = 0 }: { reloadKey?: number }) 
                 <th className="px-4 py-3 font-medium">Merma</th>
                 <th className="px-4 py-3 font-medium">Actual (gr)</th>
                 <th className="px-4 py-3 font-medium">Archivos</th>
+                <th className="px-4 py-3 font-medium text-right">Acciones</th>
               </tr>
             </thead>
             <tbody>
@@ -177,6 +207,13 @@ export function TuesteHistorialTable({ reloadKey = 0 }: { reloadKey?: number }) 
                         tuesteId={item.id}
                         files={alogFiles(item)}
                         onChanged={load}
+                      />
+                    </td>
+                    <td className="px-4 py-3">
+                      <RowActions
+                        deleting={deletingId === item.id}
+                        onEdit={onEdit ? () => onEdit(item) : undefined}
+                        onDelete={() => void onDelete(item)}
                       />
                     </td>
                   </tr>

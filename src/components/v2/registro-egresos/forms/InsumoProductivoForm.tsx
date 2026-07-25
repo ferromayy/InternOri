@@ -48,12 +48,34 @@ type Props = {
   tipoProducto: string;
   onSubmit: (detalle: Record<string, unknown>) => void;
   submitting?: boolean;
+  initialDetalle?: Record<string, unknown>;
 };
 
-export function InsumoProductivoForm({ general, tipoProducto, onSubmit, submitting }: Props) {
+export function InsumoProductivoForm({
+  general,
+  tipoProducto,
+  onSubmit,
+  submitting,
+  initialDetalle,
+}: Props) {
   const esPackaging = useMemo(() => esTipoPackaging(tipoProducto), [tipoProducto]);
-  const [formPackaging, setFormPackaging] = useState<DetallePackaging>(emptyPackaging);
-  const [formInsumo, setFormInsumo] = useState<DetalleInsumo>(emptyInsumo);
+  const [formPackaging, setFormPackaging] = useState<DetallePackaging>(() => ({
+    ...emptyPackaging,
+    formato_packaging: String(initialDetalle?.formato_packaging ?? ""),
+    medida_capacidad: String(initialDetalle?.medida_capacidad ?? ""),
+    proveedor: String(initialDetalle?.proveedor ?? ""),
+    fecha_ingreso: String(initialDetalle?.fecha_ingreso ?? ""),
+    notas: String(initialDetalle?.notas ?? ""),
+  }));
+  const [formInsumo, setFormInsumo] = useState<DetalleInsumo>(() => ({
+    ...emptyInsumo,
+    sku: String(initialDetalle?.sku ?? ""),
+    ubicacion: String(initialDetalle?.ubicacion ?? ""),
+    stock_minimo: String(initialDetalle?.stock_minimo ?? ""),
+    proveedor: String(initialDetalle?.proveedor ?? ""),
+    fecha_ingreso: String(initialDetalle?.fecha_ingreso ?? ""),
+    notas: String(initialDetalle?.notas ?? ""),
+  }));
 
   return (
     <form

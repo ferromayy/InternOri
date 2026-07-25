@@ -1,11 +1,13 @@
 "use client";
 
 import { draftToApiBody } from "@/lib/v2/produccion/validate";
+import type { TuesteListItem } from "@/lib/v2/produccion/list-types";
 import { EMPTY_TUESTE, kgToGr, MAX_TUESTE_ALOG_FILES, type LoteVerdeDisponible, type TuesteDraft } from "@/lib/v2/produccion/types";
 import { FormEvent, useEffect, useMemo, useRef, useState } from "react";
 import { FormField, FormSection } from "../registro-egresos/ui/FormField";
 import {
   btnPrimary,
+  btnSecondary,
   cardClass,
   inputClass,
   sectionTitleClass,
@@ -14,15 +16,32 @@ import {
 
 type Props = {
   onSaved: () => void;
+  editingItem?: TuesteListItem | null;
+  onCancelEdit?: () => void;
 };
 
 function alogFileKey(file: File) {
   return `${file.name}:${file.size}:${file.lastModified}`;
 }
 
-export function TuesteForm({ onSaved }: Props) {
+function itemToDraft(item: TuesteListItem): TuesteDraft {
+  return {
+    egreso_id: item.egreso_id,
+    fecha_tueste: item.fecha_tueste,
+    perfil: item.perfil,
+    kg_verde_tostado_gr: String(kgToGr(item.kg_verde_entrada)),
+    kg_despues_tostar_gr: String(kgToGr(item.kg_tostado_salida)),
+    detalle: item.notas ?? "",
+    temperatura_dia: item.temperatura_dia != null ? String(item.temperatura_dia) : "",
+  };
+}
+
+export function TuesteForm({ onSaved, editingItem = null, onCancelEdit }: Props) {
+  const isEdit = Boolean(editingItem);
   const alogInputRef = useRef<HTMLInputElement>(null);
-  const [form, setForm] = useState<TuesteDraft>(EMPTY_TUESTE);
+  const [form, setForm] = useState<TuesteDraft>(
+    editingItem ? itemToDraft(editingItem) : EMPTY_TUESTE,
+  );
   const [alogFiles, setAlogFiles] = useState<File[]>([]);
   const [lotes, setLotes] = useState<LoteVerdeDisponible[]>([]);
   const [loadingLotes, setLoadingLotes] = useState(true);
@@ -45,6 +64,17 @@ export function TuesteForm({ onSaved }: Props) {
   useEffect(() => {
     loadLotes();
   }, []);
+
+  useEffect(() => {
+    if (editingItem) {
+      setForm(itemToDraft(editingItem));
+      setAlogFiles([]);
+      setError(null);
+      setSuccess(null);
+    } else {
+      setForm(EMPTY_TUESTE);
+    }
+  }, [editingItem]);
 
   const loteSeleccionado = useMemo(
     () => lotes.find((l) => l.egreso_id === form.egreso_id),
@@ -94,11 +124,14 @@ export function TuesteForm({ onSaved }: Props) {
     setSuccess(null);
 
     try {
-      const res = await fetch("/api/v2/produccion/tueste", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(draftToApiBody(form)),
-      });
+      const res = await fetch(
+        isEdit ? `/api/v2/produccion/tueste/${editingItem!.id}` : "/api/v2/produccion/tueste",
+        {
+          method: isEdit ? "PATCH" : "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(draftToApiBody(form)),
+        },
+      );
       const data = await res.json();
       if (!res.ok) {
         setError(data.hint ? `${data.error}. ${data.hint}` : (data.error ?? "Error al guardar"));
@@ -107,18 +140,21 @@ export function TuesteForm({ onSaved }: Props) {
 
       const selected = alogFiles;
       const ref = loteSeleccionado?.lote_interno ?? "";
+      const tuesteId = isEdit ? editingItem!.id : data.id;
       setForm(EMPTY_TUESTE);
       setAlogFiles([]);
       setSuccess(
-        `Tueste ${data.codigo} registrado${ref ? ` · lote ${ref}` : ""} · merma ${Number(data.merma_gr).toFixed(2)} g`,
+        isEdit
+          ? `Tueste ${data.codigo ?? editingItem!.codigo} actualizado`
+          : `Tueste ${data.codigo} registrado${ref ? ` · lote ${ref}` : ""} · merma ${Number(data.merma_gr).toFixed(2)} g`,
       );
       loadLotes();
 
-      if (selected.length > 0 && data.id) {
+      if (!isEdit && selected.length > 0 && tuesteId) {
         setUploading(true);
         const fd = new FormData();
         for (const f of selected) fd.append("files", f);
-        const upRes = await fetch(`/api/v2/produccion/tueste/${data.id}/alog`, {
+        const upRes = await fetch(`/api/v2/produccion/tueste/${tuesteId}/alog`, {
           method: "POST",
           body: fd,
         });
@@ -136,7 +172,7 @@ export function TuesteForm({ onSaved }: Props) {
 
       onSaved();
     } catch {
-      setError("Error de red al registrar el tueste.");
+      setError(isEdit ? "Error de red al actualizar el tueste." : "Error de red al registrar el tueste.");
     } finally {
       setSubmitting(false);
       setUploading(false);
@@ -146,10 +182,14 @@ export function TuesteForm({ onSaved }: Props) {
   return (
     <form onSubmit={onSubmit} noValidate className={`${cardClass} space-y-6`}>
       <div>
-        <p className={sectionTitleClass}>Registro</p>
-        <h2 className="mt-1 text-lg font-semibold text-zinc-900 dark:text-zinc-50">Nuevo tueste</h2>
+        <p className={sectionTitleClass}>{isEdit ? "Edición" : "Registro"}</p>
+        <h2 className="mt-1 text-lg font-semibold text-zinc-900 dark:text-zinc-50">
+          {isEdit ? `Editar tueste ${editingItem!.codigo}` : "Nuevo tueste"}
+        </h2>
         <p className="mt-1 text-sm text-zinc-500 dark:text-zinc-400">
-          Elegí un lote con stock disponible. La merma se calcula: verde a tostar − después de tostar.
+          {isEdit
+            ? "No podés bajar el tostado por debajo de lo ya fraccionado."
+            : "Elegí un lote con stock disponible. La merma se calcula: verde a tostar − después de tostar."}
         </p>
       </div>
 
@@ -322,13 +362,22 @@ export function TuesteForm({ onSaved }: Props) {
         </p>
       ) : null}
 
-      <div className="flex justify-end border-t border-zinc-200 pt-5 dark:border-zinc-800">
+      <div className="flex flex-wrap justify-end gap-2 border-t border-zinc-200 pt-5 dark:border-zinc-800">
+        {isEdit && onCancelEdit ? (
+          <button type="button" onClick={onCancelEdit} className={btnSecondary}>
+            Cancelar
+          </button>
+        ) : null}
         <button
           type="submit"
-          disabled={submitting || uploading || loadingLotes || lotes.length === 0}
+          disabled={submitting || uploading || loadingLotes || (!isEdit && lotes.length === 0)}
           className={btnPrimary}
         >
-          {submitting || uploading ? "Guardando…" : "Registrar café tostado"}
+          {submitting || uploading
+            ? "Guardando…"
+            : isEdit
+              ? "Guardar cambios"
+              : "Registrar café tostado"}
         </button>
       </div>
     </form>

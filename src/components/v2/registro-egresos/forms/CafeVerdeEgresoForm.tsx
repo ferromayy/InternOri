@@ -65,12 +65,17 @@ type Props = {
   general: EtapaGeneral;
   onSubmit: (detalle: CafeVerdeDetalle & { fotos: File[] }) => void;
   submitting?: boolean;
+  initialDetalle?: Partial<CafeVerdeDetalle>;
 };
 
-export function CafeVerdeEgresoForm({ general, onSubmit, submitting }: Props) {
+export function CafeVerdeEgresoForm({ general, onSubmit, submitting, initialDetalle }: Props) {
   const [form, setForm] = useState<CafeVerdeDetalle>(() => ({
     ...empty,
     kilos_recibidos: general.cantidad || "",
+    ...initialDetalle,
+    certificados: Array.isArray(initialDetalle?.certificados)
+      ? initialDetalle.certificados
+      : empty.certificados,
   }));
   const [fotos, setFotos] = useState<File[]>([]);
 

@@ -30,12 +30,14 @@ type Props = {
   general: EtapaGeneral;
   onSubmit: (detalle: Detalle) => void;
   submitting?: boolean;
+  initialDetalle?: Partial<Detalle>;
 };
 
-export function ServicioForm({ general, onSubmit, submitting }: Props) {
+export function ServicioForm({ general, onSubmit, submitting, initialDetalle }: Props) {
   const [form, setForm] = useState(() => ({
     ...empty,
     descripcion_servicio: general.descripcion,
+    ...initialDetalle,
   }));
 
   function patch<K extends keyof Detalle>(key: K, val: Detalle[K]) {

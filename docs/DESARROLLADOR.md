@@ -81,7 +81,11 @@ AUTH_SECRET=string_largo_aleatorio_para_firmar_la_cookie
 
 ### 3. Migraciones en Supabase
 
-Ejecutá en orden todos los archivos `supabase/migrations/024_*.sql` hasta `038_*.sql` en el SQL Editor de Supabase (o con la CLI de Supabase si la usás).
+**Base nueva (vacía):** pegá y ejecutá `supabase/scripts/setup-fresh-v2.sql` en el SQL Editor. Es un único archivo idempotente que incluye la función `set_updated_at()` más todas las migraciones v2 en orden, y crea el bucket de storage `v2-tueste-alog`.
+
+**Base existente:** ejecutá en orden los archivos `supabase/migrations/024_*.sql` hasta `038_*.sql`.
+
+> Cuidado si ejecutás solo `024`–`038` sobre una base limpia: los triggers `updated_at` dependen de `public.set_updated_at()`, que se define en la migración legacy `002`. El script `setup-fresh-v2.sql` ya la incluye.
 
 Migraciones v2 relevantes:
 

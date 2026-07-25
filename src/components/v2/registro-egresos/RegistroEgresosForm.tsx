@@ -1,8 +1,9 @@
 "use client";
 
 import { clasificarEgreso, etapaGeneralCompleta } from "@/lib/v2/registro-egresos/classify";
+import type { RegistroEgresoDraft } from "@/lib/v2/registro-egresos/types";
+import type { EtapaGeneral, TipoOperacion } from "@/lib/v2/registro-egresos/types";
 import { draftToApiBody } from "@/lib/v2/registro-egresos/validate";
-import type { EtapaGeneral, RegistroEgresoDraft, TipoOperacion } from "@/lib/v2/registro-egresos/types";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useMemo, useState } from "react";
@@ -26,10 +27,17 @@ const EMPTY_GENERAL: EtapaGeneral = {
   detalle_otros_costos: "",
 };
 
-export function RegistroEgresosForm() {
+type Props = {
+  egresoId?: string;
+  initialDraft?: RegistroEgresoDraft;
+};
+
+export function RegistroEgresosForm({ egresoId, initialDraft }: Props) {
   const router = useRouter();
-  const [general, setGeneral] = useState<EtapaGeneral>(EMPTY_GENERAL);
-  const [tipoProducto, setTipoProducto] = useState("");
+  const isEdit = Boolean(egresoId);
+  const [general, setGeneral] = useState<EtapaGeneral>(initialDraft?.general ?? EMPTY_GENERAL);
+  const [tipoProducto, setTipoProducto] = useState(initialDraft?.tipoProducto ?? "");
+  const [initialDetalle] = useState(initialDraft?.detalle ?? {});
   const [submitting, setSubmitting] = useState(false);
   const [success, setSuccess] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -46,11 +54,14 @@ export function RegistroEgresosForm() {
     setError(null);
     setSuccess(null);
     try {
-      const res = await fetch("/api/v2/registro-egresos", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(draftToApiBody(draft)),
-      });
+      const res = await fetch(
+        isEdit ? `/api/v2/registro-egresos/${egresoId}` : "/api/v2/registro-egresos",
+        {
+          method: isEdit ? "PATCH" : "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(draftToApiBody(draft)),
+        },
+      );
       const data = await res.json();
       if (!res.ok) {
         setError(data.hint ? `${data.error}. ${data.hint}` : (data.error ?? "Error al guardar"));
@@ -97,12 +108,15 @@ export function RegistroEgresosForm() {
           ← Volver al libro de egresos
         </Link>
         <p className="mt-3 text-xs font-semibold uppercase tracking-wider text-sky-700 dark:text-sky-400">
-          Nuevo egreso
+          {isEdit ? "Editar egreso" : "Nuevo egreso"}
         </p>
-        <h1 className="mt-1 text-2xl font-semibold text-zinc-900 dark:text-zinc-50">Nuevo egreso</h1>
+        <h1 className="mt-1 text-2xl font-semibold text-zinc-900 dark:text-zinc-50">
+          {isEdit ? "Editar egreso" : "Nuevo egreso"}
+        </h1>
         <p className="mt-2 max-w-2xl text-sm leading-relaxed text-zinc-600 dark:text-zinc-400">
-          Un solo formulario que se adapta según el <strong className="font-medium">tipo de operación</strong> que
-          elijas. Completá los datos generales y el sistema muestra el formulario correspondiente.
+          {isEdit
+            ? "Modificá los datos y guardá. Si el egreso tiene tuestes asociados, no podés cambiarlo de café verde a otro tipo."
+            : "Un solo formulario que se adapta según el tipo de operación que elijas."}
         </p>
       </header>
 
@@ -149,12 +163,13 @@ export function RegistroEgresosForm() {
             <CafeVerdeEgresoForm
               general={general}
               submitting={submitting}
+              initialDetalle={initialDetalle as Parameters<typeof CafeVerdeEgresoForm>[0]["initialDetalle"]}
               onSubmit={(detalle) => {
                 const { fotos, ...rest } = detalle;
                 void persistDraft(
                   buildDraft({
                     ...rest,
-                    fotos_count: fotos.length,
+                    fotos_count: fotos.length || Number(initialDetalle.fotos_count ?? 0),
                   }),
                 );
               }}
@@ -165,6 +180,7 @@ export function RegistroEgresosForm() {
               general={general}
               tipoProducto={tipoProducto}
               submitting={submitting}
+              initialDetalle={initialDetalle}
               onSubmit={(detalle) => void persistDraft(buildDraft(detalle))}
             />
           ) : null}
@@ -172,6 +188,7 @@ export function RegistroEgresosForm() {
             <ActivoFijoForm
               general={general}
               submitting={submitting}
+              initialDetalle={initialDetalle as Parameters<typeof ActivoFijoForm>[0]["initialDetalle"]}
               onSubmit={(detalle) => void persistDraft(buildDraft(detalle))}
             />
           ) : null}
@@ -179,6 +196,7 @@ export function RegistroEgresosForm() {
             <ServicioForm
               general={general}
               submitting={submitting}
+              initialDetalle={initialDetalle as Parameters<typeof ServicioForm>[0]["initialDetalle"]}
               onSubmit={(detalle) => void persistDraft(buildDraft(detalle))}
             />
           ) : null}
@@ -186,6 +204,7 @@ export function RegistroEgresosForm() {
             <GenericoForm
               general={general}
               submitting={submitting}
+              initialDetalle={initialDetalle as Parameters<typeof GenericoForm>[0]["initialDetalle"]}
               onSubmit={(detalle) => void persistDraft(buildDraft(detalle))}
             />
           ) : null}

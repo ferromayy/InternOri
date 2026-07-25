@@ -4,6 +4,7 @@ import {
   calcKgTostadoUsadoGr,
   draftToApiBody,
 } from "@/lib/v2/produccion/fraccionado/validate";
+import type { FraccionadoListItem } from "@/lib/v2/produccion/fraccionado/list-types";
 import {
   EMPTY_FRACCIONADO,
   type FraccionadoDraft,
@@ -16,6 +17,7 @@ import { FormEvent, useEffect, useMemo, useState } from "react";
 import { FormField, FormSection } from "../registro-egresos/ui/FormField";
 import {
   btnPrimary,
+  btnSecondary,
   cardClass,
   inputClass,
   sectionTitleClass,
@@ -25,10 +27,33 @@ import {
 type Props = {
   onSaved: () => void;
   reloadKey?: number;
+  editingItem?: FraccionadoListItem | null;
+  onCancelEdit?: () => void;
 };
 
-export function FraccionadoForm({ onSaved, reloadKey = 0 }: Props) {
-  const [form, setForm] = useState<FraccionadoDraft>(EMPTY_FRACCIONADO);
+function itemToDraft(item: FraccionadoListItem): FraccionadoDraft {
+  return {
+    tueste_id: item.tueste_id,
+    producto_id: item.producto_id ?? "",
+    fecha_fraccionado: item.fecha_fraccionado,
+    formato: item.formato,
+    peso_unidad_gr: String(item.peso_unidad_gr),
+    cantidad_unidades: String(item.cantidad_unidades),
+    kg_tostado_usado_gr: String(kgToGr(item.kg_tostado_usado)),
+    detalle: item.notas ?? "",
+  };
+}
+
+export function FraccionadoForm({
+  onSaved,
+  reloadKey = 0,
+  editingItem = null,
+  onCancelEdit,
+}: Props) {
+  const isEdit = Boolean(editingItem);
+  const [form, setForm] = useState<FraccionadoDraft>(
+    editingItem ? itemToDraft(editingItem) : EMPTY_FRACCIONADO,
+  );
   const [tuestes, setTuestes] = useState<TuesteDisponibleFraccion[]>([]);
   const [productos, setProductos] = useState<ProductoFraccionOption[]>([]);
   const [loadingTuestes, setLoadingTuestes] = useState(true);
@@ -90,9 +115,24 @@ export function FraccionadoForm({ onSaved, reloadKey = 0 }: Props) {
     loadProductos();
   }, [reloadKey]);
 
+  useEffect(() => {
+    if (editingItem) {
+      setForm(itemToDraft(editingItem));
+      setKgManual(true);
+      setError(null);
+      setSuccess(null);
+    } else {
+      setForm(EMPTY_FRACCIONADO);
+      setKgManual(false);
+    }
+  }, [editingItem]);
+
   const tuestesConStock = useMemo(
-    () => tuestes.filter((t) => t.kg_disponible > 0),
-    [tuestes],
+    () =>
+      tuestes.filter(
+        (t) => t.kg_disponible > 0 || (editingItem && t.tueste_id === editingItem.tueste_id),
+      ),
+    [tuestes, editingItem],
   );
 
   const tuesteSeleccionado = useMemo(
@@ -135,11 +175,16 @@ export function FraccionadoForm({ onSaved, reloadKey = 0 }: Props) {
     setSuccess(null);
 
     try {
-      const res = await fetch("/api/v2/produccion/fraccionado", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(draftToApiBody(form)),
-      });
+      const res = await fetch(
+        isEdit
+          ? `/api/v2/produccion/fraccionado/${editingItem!.id}`
+          : "/api/v2/produccion/fraccionado",
+        {
+          method: isEdit ? "PATCH" : "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(draftToApiBody(form)),
+        },
+      );
       const data = await res.json();
       if (!res.ok) {
         setError(data.hint ? `${data.error}. ${data.hint}` : (data.error ?? "Error al guardar"));
@@ -149,12 +194,18 @@ export function FraccionadoForm({ onSaved, reloadKey = 0 }: Props) {
       setForm(EMPTY_FRACCIONADO);
       setKgManual(false);
       setSuccess(
-        `Fraccionado ${data.codigo} registrado · ${data.cantidad_unidades} unidad(es) · ${Number(data.kg_tostado_usado_gr).toFixed(2)} g tostado`,
+        isEdit
+          ? `Fraccionado ${data.codigo ?? editingItem!.codigo} actualizado`
+          : `Fraccionado ${data.codigo} registrado · ${data.cantidad_unidades} unidad(es) · ${Number(data.kg_tostado_usado_gr).toFixed(2)} g tostado`,
       );
       loadTuestes();
       onSaved();
     } catch {
-      setError("Error de red al registrar el fraccionado.");
+      setError(
+        isEdit
+          ? "Error de red al actualizar el fraccionado."
+          : "Error de red al registrar el fraccionado.",
+      );
     } finally {
       setSubmitting(false);
     }
@@ -163,8 +214,10 @@ export function FraccionadoForm({ onSaved, reloadKey = 0 }: Props) {
   return (
     <form onSubmit={onSubmit} noValidate className={`${cardClass} space-y-6`}>
       <div>
-        <p className={sectionTitleClass}>Registro</p>
-        <h2 className="mt-1 text-lg font-semibold text-zinc-900 dark:text-zinc-50">Nuevo fraccionado</h2>
+        <p className={sectionTitleClass}>{isEdit ? "Edición" : "Registro"}</p>
+        <h2 className="mt-1 text-lg font-semibold text-zinc-900 dark:text-zinc-50">
+          {isEdit ? `Editar fraccionado ${editingItem!.codigo}` : "Nuevo fraccionado"}
+        </h2>
         <p className="mt-1 text-sm text-zinc-500 dark:text-zinc-400">
           Empaquetá café tostado desde un tueste y vinculalo a un producto del catálogo Por comprar.
         </p>
@@ -186,7 +239,7 @@ export function FraccionadoForm({ onSaved, reloadKey = 0 }: Props) {
               <option
                 key={t.tueste_id}
                 value={t.tueste_id}
-                disabled={t.kg_disponible <= 0}
+                disabled={t.kg_disponible <= 0 && t.tueste_id !== form.tueste_id}
               >
                 {t.codigo} — {t.lote_interno} · {t.perfil} ({kgToGr(t.kg_disponible).toFixed(0)} g disp.)
               </option>
@@ -340,13 +393,24 @@ export function FraccionadoForm({ onSaved, reloadKey = 0 }: Props) {
         </p>
       ) : null}
 
-      <div className="flex justify-end border-t border-zinc-200 pt-5 dark:border-zinc-800">
+      <div className="flex flex-wrap justify-end gap-2 border-t border-zinc-200 pt-5 dark:border-zinc-800">
+        {isEdit && onCancelEdit ? (
+          <button type="button" onClick={onCancelEdit} className={btnSecondary}>
+            Cancelar
+          </button>
+        ) : null}
         <button
           type="submit"
-          disabled={submitting || loadingTuestes || loadingProductos || tuestesConStock.length === 0 || productos.length === 0}
+          disabled={
+            submitting ||
+            loadingTuestes ||
+            loadingProductos ||
+            (!isEdit && (tuestesConStock.length === 0 || productos.length === 0)) ||
+            (isEdit && productos.length === 0)
+          }
           className={btnPrimary}
         >
-          {submitting ? "Guardando…" : "Registrar fraccionado"}
+          {submitting ? "Guardando…" : isEdit ? "Guardar cambios" : "Registrar fraccionado"}
         </button>
       </div>
     </form>

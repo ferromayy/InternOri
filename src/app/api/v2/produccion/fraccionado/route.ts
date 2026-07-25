@@ -1,27 +1,8 @@
 import { createClient } from "@/lib/supabase/server";
 import { formatSupabaseError, isMissingSupabaseTable } from "@/lib/supabase/format-error";
-import { descontarPackagingHechoFraccionado, incrementarPackagingHecho } from "@/lib/v2/productos-servicios/packaging-hecho";
-import { registrarPackagingSalidaFraccionado } from "@/lib/v2/productos-servicios/hecho-salida";
+import { aplicarPackagingFraccionado } from "@/lib/v2/produccion/fraccionado/packaging-side-effects";
 import { validateFraccionadoInput } from "@/lib/v2/produccion/fraccionado/validate";
-import type { FraccionadoInsertPayload } from "@/lib/v2/produccion/fraccionado/validate";
 import { NextResponse } from "next/server";
-
-type Supabase = Awaited<ReturnType<typeof createClient>>;
-
-async function revertirPackagingFraccionado(supabase: Supabase, data: FraccionadoInsertPayload) {
-  const { data: lineasPkg } = await supabase
-    .from("v2_producto_packaging_hecho")
-    .select("formato")
-    .eq("producto_id", data.producto_id);
-  const revertPkg =
-    (lineasPkg ?? []).length > 0
-      ? (lineasPkg ?? []).map((l) => ({
-          formato: l.formato,
-          cantidad: data.cantidad_unidades,
-        }))
-      : [{ formato: data.formato, cantidad: data.cantidad_unidades }];
-  await incrementarPackagingHecho(supabase, data.producto_id, revertPkg);
-}
 
 const LIST_SELECT = `
   id,
@@ -216,27 +197,7 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "No se pudo crear el fraccionado" }, { status: 502 });
   }
 
-  const descuento = await descontarPackagingHechoFraccionado(
-    supabase,
-    parsed.data.producto_id,
-    parsed.data.cantidad_unidades,
-    parsed.data.formato,
-  );
-
-  if (!descuento.ok) {
-    await supabase.from("v2_fraccionado").delete().eq("id", inserted.id);
-    const formatted = formatSupabaseError(
-      { message: descuento.error },
-      {
-        missingTableHint:
-          "Ejecutá supabase/migrations/034_v2_producto_packaging_hecho.sql y 035_v2_packaging_hecho_negativo.sql en Supabase.",
-      },
-    );
-    const missing = isMissingSupabaseTable({ message: descuento.error }, "v2_producto_packaging_hecho");
-    return NextResponse.json(formatted, { status: missing ? 503 : 502 });
-  }
-
-  const salidaPackaging = await registrarPackagingSalidaFraccionado(
+  const packaging = await aplicarPackagingFraccionado(
     supabase,
     parsed.data.producto_id,
     inserted.id,
@@ -244,14 +205,18 @@ export async function POST(request: Request) {
     parsed.data.formato,
   );
 
-  if (!salidaPackaging.ok) {
-    await revertirPackagingFraccionado(supabase, parsed.data);
+  if (!packaging.ok) {
     await supabase.from("v2_fraccionado").delete().eq("id", inserted.id);
     const formatted = formatSupabaseError(
-      { message: salidaPackaging.error },
-      { missingTableHint: "Ejecutá supabase/migrations/037_v2_hecho_salidas.sql en Supabase." },
+      { message: packaging.error },
+      {
+        missingTableHint:
+          "Ejecutá supabase/migrations/034_v2_producto_packaging_hecho.sql, 035_v2_packaging_hecho_negativo.sql y 037_v2_hecho_salidas.sql en Supabase.",
+      },
     );
-    const missing = isMissingSupabaseTable({ message: salidaPackaging.error }, "v2_producto_packaging_salida");
+    const missing =
+      isMissingSupabaseTable({ message: packaging.error }, "v2_producto_packaging_hecho") ||
+      isMissingSupabaseTable({ message: packaging.error }, "v2_producto_packaging_salida");
     return NextResponse.json(formatted, { status: missing ? 503 : 502 });
   }
 

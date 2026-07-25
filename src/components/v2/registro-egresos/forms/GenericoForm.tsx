@@ -26,10 +26,11 @@ type Props = {
   general: EtapaGeneral;
   onSubmit: (detalle: Detalle) => void;
   submitting?: boolean;
+  initialDetalle?: Partial<Detalle>;
 };
 
-export function GenericoForm({ general, onSubmit, submitting }: Props) {
-  const [form, setForm] = useState(empty);
+export function GenericoForm({ general, onSubmit, submitting, initialDetalle }: Props) {
+  const [form, setForm] = useState(() => ({ ...empty, ...initialDetalle }));
 
   function patch<K extends keyof Detalle>(key: K, val: Detalle[K]) {
     setForm((p) => ({ ...p, [key]: val }));
