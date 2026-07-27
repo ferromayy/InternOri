@@ -43,6 +43,7 @@ src/
 supabase/
 ├── migrations/                # SQL versionado (024–038 = módulo v2)
 └── scripts/
+    ├── setup-fresh-v2.sql     # Setup completo para base NUEVA (vacía)
     └── reset-v2-only.sql      # Trunca solo tablas v2_*
 ```
 
@@ -176,6 +177,7 @@ El stock de café tostado **no** se lleva por producto: se calcula por tueste co
 |--------|------|-----|
 | GET | `/api/v2/health` | Conexión y tabla `v2_meta` |
 | GET, POST | `/api/v2/registro-egresos` | Listado y alta de egresos |
+| GET, PATCH, DELETE | `/api/v2/registro-egresos/[id]` | Detalle, edición y baja de egreso |
 | GET | `/api/v2/areas-negocio` | Catálogo áreas |
 | GET | `/api/v2/tipos-producto` | Tipos de producto |
 | GET | `/api/v2/formatos-packaging` | Formatos de packaging |
@@ -184,14 +186,18 @@ El stock de café tostado **no** se lleva por producto: se calcula por tueste co
 | GET, POST | `/api/v2/productos-servicios/[id]/packaging-hecho` | Stock packaging por producto + salidas |
 | GET | `/api/v2/packaging-hecho/disponible` | Packaging comprado (desde egresos) |
 | GET, POST | `/api/v2/produccion/tueste` | Tuestes (+ `kg_tostado_actual` en listado) |
+| PATCH, DELETE | `/api/v2/produccion/tueste/[id]` | Edición y baja de tueste |
 | GET | `/api/v2/produccion/lotes-verde` | Lotes verdes disponibles para tueste |
 | GET | `/api/v2/produccion/tuestes-disponibles` | Tuestes con kg disponibles para fraccionar |
 | GET, POST | `/api/v2/produccion/fraccionado` | Fraccionado |
+| PATCH, DELETE | `/api/v2/produccion/fraccionado/[id]` | Edición y baja de fraccionado (revierte packaging) |
 | GET | `/api/v2/produccion/tueste-salidas` | Salidas de café tostado (vía fraccionados) |
 | POST | `/api/v2/produccion/tueste/[id]/alog` | Subir archivo alog |
 | GET | `/api/v2/produccion/tueste/[id]/alog/[alogId]/download` | Descargar alog |
 
 Errores de tablas faltantes: muchas rutas devuelven **503** con `hint` indicando qué migración ejecutar (`formatSupabaseError` + `isMissingSupabaseTable`).
+
+Respuestas **409** en deletes/edits cuando hay dependencias (ej. egreso con tuestes, tueste con fraccionados).
 
 ---
 
@@ -202,15 +208,34 @@ Errores de tablas faltantes: muchas rutas devuelven **503** con `hint` indicando
 1. Valida tueste y producto activo tipo `producto`.
 2. Comprueba que `kg_tostado_usado` no supere el disponible del tueste.
 3. Inserta `v2_fraccionado` (esto “descuenta” el tueste).
-4. `descontarPackagingHechoFraccionado` — resta unidades por formato (puede quedar negativo).
-5. `registrarPackagingSalidaFraccionado` — filas en `v2_producto_packaging_salida`.
-6. Si falla packaging: borra fraccionado (revierte descuento de tueste).
+4. Aplica packaging vía `aplicarPackagingFraccionado` (descuento + salida).
+5. Si falla packaging: borra fraccionado (revierte descuento de tueste).
 
-Archivos clave:
+### Editar / eliminar fraccionado (`PATCH` / `DELETE …/fraccionado/[id]`)
+
+- **DELETE:** `deshacerPackagingFraccionado` (borra salidas + re-incrementa packaging hecho) y luego borra el fraccionado. El stock del tueste se recupera solo (ya no suma ese `kg_tostado_usado`).
+- **PATCH:** deshace packaging viejo → actualiza fila → aplica packaging nuevo; valida stock del tueste **excluyendo** el propio fraccionado.
+
+Helpers: `src/lib/v2/produccion/fraccionado/packaging-side-effects.ts`.
+
+### Editar / eliminar tueste (`PATCH` / `DELETE …/tueste/[id]`)
+
+- **DELETE:** rechaza con 409 si hay fraccionados; borra archivos del bucket `v2-tueste-alog` y luego el tueste (`v2_tueste_alog` cascada en DB).
+- **PATCH:** valida stock de café verde excluyendo el propio tueste; no permite `kg_tostado_salida` menor a la suma de fraccionados.
+
+### Editar / eliminar egreso (`PATCH` / `DELETE …/registro-egresos/[id]`)
+
+- **DELETE:** rechaza con 409 si hay tuestes (`v2_tueste.egreso_id` es RESTRICT). `v2_egreso_cafe_verde` cascada al borrar.
+- **PATCH:** reusa `validateRegistroEgresoInput`; upsert de café verde; no permite pasar de `cafe_verde` a otro formulario si ya hay tuestes.
+- Draft UI: `egresoToDraft()` en `src/lib/v2/registro-egresos/egreso-to-draft.ts`.
+
+Archivos clave (fraccionado / packaging):
 
 - `src/app/api/v2/produccion/fraccionado/route.ts`
+- `src/app/api/v2/produccion/fraccionado/[id]/route.ts`
 - `src/lib/v2/productos-servicios/packaging-hecho.ts`
 - `src/lib/v2/productos-servicios/hecho-salida.ts`
+- `src/lib/v2/produccion/fraccionado/packaging-side-effects.ts`
 
 ### Packaging disponible
 
@@ -218,7 +243,7 @@ Archivos clave:
 
 ### Clasificación de egresos
 
-`clasificarEgreso()` en `src/lib/v2/registro-egresos/classify.ts` elige el formulario según el tipo de operación. La UI es un wizard en dos etapas: general → producto → formulario especializado.
+`clasificarEgreso()` en `src/lib/v2/registro-egresos/classify.ts` elige el formulario según el tipo de operación. La UI es un wizard: general → producto → formulario especializado.
 
 ---
 
@@ -227,12 +252,15 @@ Archivos clave:
 | Ruta | Componente principal |
 |------|----------------------|
 | `/dashboard/v2` | `V2HomePanel` |
-| `/dashboard/v2/registro-egresos` | `RegistroEgresosPanel` |
-| `/dashboard/v2/registro-egresos/nuevo` | `FormularioOperacionPanel` |
+| `/dashboard/v2/registro-egresos` | `RegistroEgresosPanel` (Ver / Editar / Eliminar) |
+| `/dashboard/v2/registro-egresos/nuevo` | `RegistroEgresosForm` |
+| `/dashboard/v2/registro-egresos/[id]/editar` | `RegistroEgresosForm` en modo edición |
 | `/dashboard/v2/productos-servicios` | `ProductosServiciosPanel` |
 | `/dashboard/v2/productos-servicios/nuevo` | `ProductoServicioForm` |
 | `/dashboard/v2/productos-servicios/packaging-hecho` | `PackagingHechoPanel` |
-| `/dashboard/v2/produccion` | `ProduccionPanel` (pestañas Tueste / Fraccionado) |
+| `/dashboard/v2/produccion` | `ProduccionPanel` (pestañas Tueste / Fraccionado; edit inline en el form) |
+
+Acciones de fila reutilizables: `src/components/v2/ui/RowActions.tsx`.
 
 Navegación: `src/components/dashboard/DashboardNav.tsx` y `src/components/v2/productos-servicios/subnav.ts`.
 
@@ -249,9 +277,14 @@ El cliente browser solo usa `NEXT_PUBLIC_SUPABASE_ANON_KEY`.
 ## Scripts útiles
 
 ```bash
+# Base NUEVA: pegar en SQL Editor
+# supabase/scripts/setup-fresh-v2.sql
+
 # Resetear solo datos v2 (no borra tablas legacy 001–023)
 # Ejecutar en SQL Editor: supabase/scripts/reset-v2-only.sql
 ```
+
+Al cambiar de proyecto Supabase: actualizá `NEXT_PUBLIC_SUPABASE_URL` y `NEXT_PUBLIC_SUPABASE_ANON_KEY` en `.env.local` (y en Vercel si hay deploy), ejecutá `setup-fresh-v2.sql`, y reiniciá `npm run dev`.
 
 ---
 

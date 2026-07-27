@@ -17,5 +17,8 @@ npm run dev
 
 Abrí [http://localhost:3000](http://localhost:3000) (redirige a `/dashboard/v2` tras el login).
 
-Aplicá las migraciones `supabase/migrations/024_*.sql`–`038_*.sql` en Supabase antes de usar el módulo v2.
+Aplicá el schema v2 en Supabase:
+
+- **Base nueva:** ejecutá `supabase/scripts/setup-fresh-v2.sql` en el SQL Editor.
+- **Base existente:** migraciones `024`–`038` en orden.
 

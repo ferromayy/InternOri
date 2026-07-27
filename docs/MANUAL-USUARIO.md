@@ -68,7 +68,19 @@ Usá **Insumo productivo** e indicá que es packaging (bolsas, doypacks, etc.) y
 
 ### Listado
 
-En **Libro de egresos** ves el historial con búsqueda y filtros. Desde ahí podés revisar lo cargado.
+En **Libro de egresos** ves el historial con búsqueda y filtros.
+
+En cada fila tenés:
+
+| Acción | Qué hace |
+|--------|----------|
+| **Ver** | Expande el detalle del egreso |
+| **Editar** | Abre el formulario con los datos cargados para modificarlos |
+| **Eliminar** | Borra el egreso (pide confirmación) |
+
+**Restricción:** no podés eliminar un egreso de café verde si ya tiene **tuestes** asociados. Primero eliminá esos tuestes en Producción.
+
+Al editar, si el egreso tiene tuestes, tampoco podés cambiarlo de “café verde” a otro tipo de operación.
 
 ---
 
@@ -138,6 +150,13 @@ Muestra todos los tuestes con:
 | Merma | Diferencia y porcentaje |
 | **Actual (gr)** | Lo que **todavía queda** en ese tueste (tostado − lo ya fraccionado) |
 | Archivos | Perfiles alog adjuntos |
+| **Acciones** | Editar o Eliminar |
+
+#### Editar o eliminar un tueste
+
+- **Editar:** carga el formulario de arriba con los datos del tueste. Guardá con **Guardar cambios** o **Cancelar**.
+- **Eliminar:** solo si ese tueste **no tiene fraccionados**. Si ya fraccionaste, eliminá primero esos fraccionados.
+- No podés bajar el tostado (gramos) por debajo de lo ya fraccionado.
 
 #### Registro de salidas (café tostado)
 
@@ -164,6 +183,15 @@ Empaquetás café tostado en presentaciones (bolsas, etc.) y lo vinculás a un *
 #### Historial de fraccionados
 
 En la misma pestaña, la tabla **Café ya fraccionado** muestra código, fecha, producto, tueste, formato, unidades y gramos de tostado usados.
+
+En **Acciones**:
+
+| Acción | Qué hace |
+|--------|----------|
+| **Editar** | Carga el formulario de arriba con los datos; al guardar recalcula packaging y stock del tueste |
+| **Eliminar** | Borra el fraccionado, **devuelve** el packaging hecho al producto y el café tostado al tueste |
+
+Al eliminar o editar un fraccionado, el **Actual (gr)** del tueste y el packaging hecho se actualizan solos.
 
 ---
 
@@ -195,6 +223,9 @@ En la misma pestaña, la tabla **Café ya fraccionado** muestra código, fecha, 
 | Mensaje | Qué hacer |
 |---------|-----------|
 | “El tueste solo tiene X g disponibles” | Fraccioná menos gramos o elegí otro tueste. |
+| “No se puede eliminar: hay X tueste(s)…” | Eliminá primero esos tuestes en Producción. |
+| “No se puede eliminar: hay X fraccionado(s)…” | Eliminá primero esos fraccionados. |
+| “Ya hay X g fraccionados… no podés bajar el tostado” | Subí el tostado o eliminá fraccionados. |
 | “Falta aplicar migración…” / error 503 | Avisá al administrador: falta actualizar la base de datos. |
 | “No hay tuestes con tostado disponible” | Registrá un tueste primero o revisá que no esté todo fraccionado. |
 | “No hay productos activos” | Creá o activá un producto en el catálogo. |
@@ -207,6 +238,7 @@ En la misma pestaña, la tabla **Café ya fraccionado** muestra código, fecha, 
 - **Actual (gr)** en tuestes te dice cuánto café tostado te queda sin empaquetar.
 - Revisá **Packaging hecho** antes de fraccionar grandes lotes; si falta stock asignado, igual podés fraccionar (quedará negativo hasta que sumes packaging).
 - Usá **códigos** en productos y egresos para encontrarlos más rápido en las búsquedas.
+- Si cargaste mal un dato, usá **Editar** en lugar de crear otro registro; **Eliminar** solo cuando realmente no debería existir.
 - En el celular, guardá en favoritos los enlaces de **Nuevo egreso** o **Producción** desde el menú ☰.
 
 ---
