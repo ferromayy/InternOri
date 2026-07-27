@@ -151,9 +151,20 @@ El packaging comprado se registra como **insumo productivo** marcando `es_packag
 ### Productos y servicios
 
 - **`v2_producto_servicio`**: catálogo (tipo `producto` | `servicio`).
-- **`v2_producto_material`**: BOM por ítem.
+- **`v2_producto_material`**: BOM por ítem (insumos comprados; no café tostado).
+- **`v2_insumo_materia_prima`**: catálogo de insumos del BOM (alta vía `POST /api/v2/insumos-materia-prima` o desde la UI “Crear insumo nuevo”).
 - **`v2_producto_packaging_hecho`**: unidades de packaging asignadas al producto por formato.
 - **`v2_producto_packaging_salida`**: registro de salida al fraccionar.
+
+**Separación de responsabilidades:**
+
+| Concepto | Dónde vive | Cómo se consume |
+|----------|------------|-----------------|
+| Insumos BOM (bolsas, etiquetas…) | `v2_insumo_materia_prima` + `v2_producto_material` | Documentación / “por comprar”; el listado GET de insumos **no** incluye egresos `otros` ni tuestes |
+| Packaging stock | Egresos `insumo_productivo` + `v2_producto_packaging_hecho` | Fraccionado descuenta por formato |
+| Café tostado | `v2_tueste` (`kg_tostado_salida − Σ fraccionados`) | Fraccionado (`kg_tostado_usado`); **no** es línea de BOM |
+
+`GET /api/v2/insumos-materia-prima` fusiona: filas de catálogo + sugeridos de `insumo_productivo` + tipos custom + egresos con `tipo_operacion = insumos_materia_prima` o `formulario = insumo_productivo`. Un egreso **Otros** (`formulario = generico`) no entra en ese merge.
 
 ### Producción
 
@@ -183,6 +194,7 @@ El stock de café tostado **no** se lleva por producto: se calcula por tueste co
 | GET | `/api/v2/formatos-packaging` | Formatos de packaging |
 | GET, POST | `/api/v2/insumos-materia-prima` | Insumos BOM |
 | GET, POST | `/api/v2/productos-servicios` | Catálogo productos/servicios |
+| GET, PATCH, DELETE | `/api/v2/productos-servicios/[id]` | Detalle, edición y baja de producto (reemplaza BOM en PATCH) |
 | GET, POST | `/api/v2/productos-servicios/[id]/packaging-hecho` | Stock packaging por producto + salidas |
 | GET | `/api/v2/packaging-hecho/disponible` | Packaging comprado (desde egresos) |
 | GET, POST | `/api/v2/produccion/tueste` | Tuestes (+ `kg_tostado_actual` en listado) |
@@ -229,6 +241,14 @@ Helpers: `src/lib/v2/produccion/fraccionado/packaging-side-effects.ts`.
 - **PATCH:** reusa `validateRegistroEgresoInput`; upsert de café verde; no permite pasar de `cafe_verde` a otro formulario si ya hay tuestes.
 - Draft UI: `egresoToDraft()` en `src/lib/v2/registro-egresos/egreso-to-draft.ts`.
 
+### Editar / eliminar producto (`PATCH` / `DELETE …/productos-servicios/[id]`)
+
+- **GET:** mismo shape que el listado (materiales ordenados + packaging hecho).
+- **PATCH:** `validateProductoServicioInput` → update cabecera → borra e inserta de nuevo `v2_producto_material`. No toca packaging hecho. Conflicto de código → 409.
+- **DELETE:** rechaza con 409 si hay fraccionados (`v2_fraccionado.producto_id` es RESTRICT). BOM / packaging hecho / salidas de packaging caen en CASCADE.
+- Draft UI: `productoToDraft()` en `src/lib/v2/productos-servicios/producto-to-draft.ts`.
+- Formulario: `ProductoServicioForm` con `productoId` / `initialDraft` (POST vs PATCH).
+
 Archivos clave (fraccionado / packaging):
 
 - `src/app/api/v2/produccion/fraccionado/route.ts`
@@ -255,10 +275,13 @@ Archivos clave (fraccionado / packaging):
 | `/dashboard/v2/registro-egresos` | `RegistroEgresosPanel` (Ver / Editar / Eliminar) |
 | `/dashboard/v2/registro-egresos/nuevo` | `RegistroEgresosForm` |
 | `/dashboard/v2/registro-egresos/[id]/editar` | `RegistroEgresosForm` en modo edición |
-| `/dashboard/v2/productos-servicios` | `ProductosServiciosPanel` |
+| `/dashboard/v2/productos-servicios` | `ProductosServiciosPanel` (Ver / Editar / Eliminar) |
 | `/dashboard/v2/productos-servicios/nuevo` | `ProductoServicioForm` |
+| `/dashboard/v2/productos-servicios/[id]/editar` | `ProductoServicioForm` en modo edición |
 | `/dashboard/v2/productos-servicios/packaging-hecho` | `PackagingHechoPanel` |
 | `/dashboard/v2/produccion` | `ProduccionPanel` (pestañas Tueste / Fraccionado; edit inline en el form) |
+
+Listado de egresos (`RegistroEgresosPanel`): columna **Cantidad** visible en la planilla (además del detalle expandido).
 
 Acciones de fila reutilizables: `src/components/v2/ui/RowActions.tsx`.
 
@@ -285,6 +308,8 @@ El cliente browser solo usa `NEXT_PUBLIC_SUPABASE_ANON_KEY`.
 ```
 
 Al cambiar de proyecto Supabase: actualizá `NEXT_PUBLIC_SUPABASE_URL` y `NEXT_PUBLIC_SUPABASE_ANON_KEY` en `.env.local` (y en Vercel si hay deploy), ejecutá `setup-fresh-v2.sql`, y reiniciá `npm run dev`.
+
+**Vercel:** las variables `NEXT_PUBLIC_*` se **hornean en el build**. Si las cambiás en el dashboard, hace falta un **Redeploy** (o `npx vercel --prod`) para que producción apunte al proyecto nuevo.
 
 ---
 

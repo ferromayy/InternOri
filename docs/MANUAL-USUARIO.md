@@ -66,9 +66,15 @@ Completá origen, variedad, productor, kilos recibidos, precio, etc. Ese lote qu
 
 Usá **Insumo productivo** e indicá que es packaging (bolsas, doypacks, etc.) y el **formato**. Esas unidades suman al stock de packaging “en el sistema” para después asignarlas a productos.
 
+### Comprar un ítem que no está en la lista (ej. cadenita)
+
+En **Formato / tipo** (packaging) o en **tipo de producto**, usá **+ Agregar … nuevo** y escribí el nombre (ej. `Cadenita`). Queda en el catálogo para la próxima.
+
+**Importante:** si registrás la compra como **Otros**, queda como gasto genérico y **no** aparece después en la lista de materiales del producto. Para que sirva como insumo del BOM, registrala como **Insumos / materia prima** (o creá el insumo desde el producto con **+ Crear insumo nuevo**).
+
 ### Listado
 
-En **Libro de egresos** ves el historial con búsqueda y filtros.
+En **Libro de egresos** ves el historial con búsqueda y filtros. Las columnas principales incluyen **Fecha**, **Operación**, **Descripción**, **Proveedor**, **Cantidad** (con unidad), **Monto** y **Acciones**.
 
 En cada fila tenés:
 
@@ -93,12 +99,33 @@ Acá definís **qué vendés o producís** (catálogo “Por comprar”).
 1. Menú → **Nuevo producto / servicio**.
 2. Elegí si es **producto** o **servicio**.
 3. Nombre, código (opcional), unidad de medida, descripción.
-4. **Lista de materiales (BOM)**: insumos que lleva cada unidad (opcional pero recomendado para productos).
+4. **Lista de materiales (BOM)**: insumos **comprados** que lleva cada unidad (bolsas, etiquetas, stickers, cadenitas, etc.). Opcional pero recomendado.
 5. Guardá.
+
+#### Qué va (y qué no) en la lista de materiales
+
+| Sí (BOM) | No (otro lugar) |
+|----------|-----------------|
+| Packaging, etiquetas, stickers, accesorios comprados | **Café tostado** |
+| Insumos creados con **+ Crear insumo nuevo** | Café verde (se usa en **Tueste**) |
+
+El café tostado **no** aparece en el desplegable del BOM a propósito: es stock de **Producción**. Se elige al **fraccionar** (tueste + producto).
 
 ### Catálogo
 
 En **Productos y servicios** ves todos los ítems. Solo los **productos activos** aparecen al fraccionar en Producción.
+
+En cada fila:
+
+| Acción | Qué hace |
+|--------|----------|
+| **Ver** | Expande unidad, estado, descripción y BOM |
+| **Editar** | Abre el formulario con los datos y materiales cargados |
+| **Eliminar** | Borra el producto (pide confirmación) |
+
+**Al eliminar un producto** también se borran su lista de materiales y el packaging hecho / salidas asociados.
+
+**Restricción:** no podés eliminar un producto si ya tiene **fraccionados**. Primero eliminá esos fraccionados en Producción.
 
 ---
 
@@ -200,11 +227,19 @@ Al eliminar o editar un fraccionado, el **Actual (gr)** del tueste y el packagin
 ```
 1. Registrar compra de café verde     → Libro de egresos
 2. Registrar compra de packaging    → Libro de egresos (insumo productivo)
-3. Crear productos en el catálogo   → Productos y servicios
+3. Crear productos en el catálogo   → Productos y servicios (BOM = envases/etiquetas)
 4. Asignar packaging a productos    → Packaging hecho
 5. Tostar el café verde             → Producción → Tueste
 6. Fraccionar en presentaciones     → Producción → Fraccionado
+   (ahí se elige el café tostado + se descuenta packaging del producto)
 ```
+
+### Checklist antes de fraccionar N unidades de un producto
+
+1. **Café tostado disponible** ≥ peso por unidad × N (mirá **Actual (gr)** en tuestes).
+2. **Packaging hecho** asignado al producto (≥ N del formato que uses).
+3. Materiales físicos comprados (bolsas, títulos, stickers del BOM) suficientes.
+4. Producto **activo** en el catálogo.
 
 ---
 
@@ -215,6 +250,7 @@ Al eliminar o editar un fraccionado, el **Actual (gr)** del tueste y el packagin
 | Café verde, tostado, merma | **Gramos (g)** |
 | Packaging | **Unidades** (bolsas, packs, etc.) |
 | Productos en catálogo | La unidad que definiste (unidad, kg, etc.) |
+| Cantidad en libro de egresos | La unidad del egreso (g, unidad, etc.) |
 
 ---
 
@@ -224,11 +260,12 @@ Al eliminar o editar un fraccionado, el **Actual (gr)** del tueste y el packagin
 |---------|-----------|
 | “El tueste solo tiene X g disponibles” | Fraccioná menos gramos o elegí otro tueste. |
 | “No se puede eliminar: hay X tueste(s)…” | Eliminá primero esos tuestes en Producción. |
-| “No se puede eliminar: hay X fraccionado(s)…” | Eliminá primero esos fraccionados. |
+| “No se puede eliminar: hay X fraccionado(s)…” | Eliminá primero esos fraccionados (vale para tueste o producto). |
 | “Ya hay X g fraccionados… no podés bajar el tostado” | Subí el tostado o eliminá fraccionados. |
 | “Falta aplicar migración…” / error 503 | Avisá al administrador: falta actualizar la base de datos. |
 | “No hay tuestes con tostado disponible” | Registrá un tueste primero o revisá que no esté todo fraccionado. |
 | “No hay productos activos” | Creá o activá un producto en el catálogo. |
+| “Ya existe un producto con ese código” | Cambiá el código / SKU. |
 | Login incorrecto | Verificá usuario y contraseña con tu administrador. |
 
 ---
@@ -237,6 +274,8 @@ Al eliminar o editar un fraccionado, el **Actual (gr)** del tueste y el packagin
 
 - **Actual (gr)** en tuestes te dice cuánto café tostado te queda sin empaquetar.
 - Revisá **Packaging hecho** antes de fraccionar grandes lotes; si falta stock asignado, igual podés fraccionar (quedará negativo hasta que sumes packaging).
+- El **café tostado no va en el BOM** del producto: se usa en Fraccionado.
+- Compras en **Otros** no alimentan el catálogo de insumos del producto.
 - Usá **códigos** en productos y egresos para encontrarlos más rápido en las búsquedas.
 - Si cargaste mal un dato, usá **Editar** en lugar de crear otro registro; **Eliminar** solo cuando realmente no debería existir.
 - En el celular, guardá en favoritos los enlaces de **Nuevo egreso** o **Producción** desde el menú ☰.
