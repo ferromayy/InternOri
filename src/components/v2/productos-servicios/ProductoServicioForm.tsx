@@ -17,9 +17,15 @@ import {
 } from "../registro-egresos/ui/form-styles";
 import { ListaMaterialesEditor } from "./ListaMaterialesEditor";
 
-export function ProductoServicioForm() {
+type Props = {
+  productoId?: string;
+  initialDraft?: ProductoServicioDraft;
+};
+
+export function ProductoServicioForm({ productoId, initialDraft }: Props) {
   const router = useRouter();
-  const [draft, setDraft] = useState<ProductoServicioDraft>(EMPTY_PRODUCTO);
+  const isEdit = Boolean(productoId);
+  const [draft, setDraft] = useState<ProductoServicioDraft>(initialDraft ?? EMPTY_PRODUCTO);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -50,11 +56,14 @@ export function ProductoServicioForm() {
     }
 
     try {
-      const res = await fetch("/api/v2/productos-servicios", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(draftToApiBody(draft)),
-      });
+      const res = await fetch(
+        isEdit ? `/api/v2/productos-servicios/${productoId}` : "/api/v2/productos-servicios",
+        {
+          method: isEdit ? "PATCH" : "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(draftToApiBody(draft)),
+        },
+      );
       const data = await res.json();
       if (!res.ok) {
         setError(data.hint ? `${data.error}. ${data.hint}` : (data.error ?? "Error al guardar"));
@@ -80,13 +89,15 @@ export function ProductoServicioForm() {
           ← Volver a por comprar
         </Link>
         <p className="mt-3 text-xs font-semibold uppercase tracking-wider text-sky-700 dark:text-sky-400">
-          Nuevo registro
+          {isEdit ? "Editar registro" : "Nuevo registro"}
         </p>
         <h1 className="mt-1 text-2xl font-semibold text-zinc-900 dark:text-zinc-50">
           Producto o servicio
         </h1>
         <p className="mt-2 max-w-2xl text-sm leading-relaxed text-zinc-600 dark:text-zinc-400">
-          Completá los datos del producto o servicio y armá su lista de materiales en el segundo bloque.
+          {isEdit
+            ? "Actualizá los datos del producto o servicio y su lista de materiales."
+            : "Completá los datos del producto o servicio y armá su lista de materiales en el segundo bloque."}
         </p>
       </header>
 
@@ -207,7 +218,11 @@ export function ProductoServicioForm() {
 
         <div className="flex justify-end border-t border-zinc-200 pt-5 dark:border-zinc-800">
           <button type="submit" disabled={submitting} className={btnPrimary}>
-            {submitting ? "Guardando…" : "Guardar producto / servicio"}
+            {submitting
+              ? "Guardando…"
+              : isEdit
+                ? "Guardar cambios"
+                : "Guardar producto / servicio"}
           </button>
         </div>
       </form>

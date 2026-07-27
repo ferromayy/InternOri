@@ -290,6 +290,7 @@ export function RegistroEgresosPanel() {
                   <th className="px-4 py-3 font-medium">Operación</th>
                   <th className="px-4 py-3 font-medium">Descripción</th>
                   <th className="px-4 py-3 font-medium">Proveedor</th>
+                  <th className="px-4 py-3 font-medium text-right">Cantidad</th>
                   <th className="px-4 py-3 font-medium text-right">Monto</th>
                   <th className="px-4 py-3 font-medium text-right">Acciones</th>
                 </tr>
@@ -315,6 +316,9 @@ export function RegistroEgresosPanel() {
                         <td className="px-4 py-3 max-w-[10rem] truncate text-zinc-600 dark:text-zinc-400">
                           {item.proveedor ?? "—"}
                         </td>
+                        <td className="px-4 py-3 text-right tabular-nums whitespace-nowrap text-zinc-800 dark:text-zinc-200">
+                          {formatCantidad(item.cantidad, item.unidad_medida)}
+                        </td>
                         <td className="px-4 py-3 text-right font-medium tabular-nums whitespace-nowrap">
                           {formatMontoArs(item.monto_total)}
                         </td>
@@ -339,7 +343,7 @@ export function RegistroEgresosPanel() {
                       </tr>
                       {abierto ? (
                         <tr key={`${item.id}-detalle`} className="border-b border-zinc-100 dark:border-zinc-800">
-                          <td colSpan={6} className="p-0">
+                          <td colSpan={7} className="p-0">
                             <DetalleRow item={item} />
                           </td>
                         </tr>

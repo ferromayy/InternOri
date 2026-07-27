@@ -8,7 +8,9 @@ import {
 } from "@/lib/v2/productos-servicios/format";
 import type { ProductoServicioListItem } from "@/lib/v2/productos-servicios/list-types";
 import { TIPOS_PRODUCTO_SERVICIO } from "@/lib/v2/productos-servicios/catalogos";
+import { confirmDelete, RowActions } from "@/components/v2/ui/RowActions";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { Fragment, useCallback, useEffect, useMemo, useState } from "react";
 import { PRODUCTOS_SERVICIOS_SUBNAV } from "./subnav";
 
@@ -65,12 +67,14 @@ function MaterialesDetalle({ item }: { item: ProductoServicioListItem }) {
 }
 
 export function ProductosServiciosPanel() {
+  const router = useRouter();
   const [items, setItems] = useState<ProductoServicioListItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [busqueda, setBusqueda] = useState("");
   const [filtroTipo, setFiltroTipo] = useState<"" | "producto" | "servicio">("");
   const [expandido, setExpandido] = useState<string | null>(null);
+  const [deletingId, setDeletingId] = useState<string | null>(null);
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -93,6 +97,29 @@ export function ProductosServiciosPanel() {
   useEffect(() => {
     void load();
   }, [load]);
+
+  async function onDelete(item: ProductoServicioListItem) {
+    const ok = await confirmDelete(
+      `¿Eliminar «${item.nombre}»?\nSe borrarán también su lista de materiales y el packaging hecho asociado.\nSi tiene fraccionados, no se podrá eliminar.`,
+    );
+    if (!ok) return;
+    setDeletingId(item.id);
+    setError(null);
+    try {
+      const res = await fetch(`/api/v2/productos-servicios/${item.id}`, { method: "DELETE" });
+      const data = await res.json();
+      if (!res.ok) {
+        setError(data.hint ? `${data.error}. ${data.hint}` : (data.error ?? "No se pudo eliminar"));
+        return;
+      }
+      if (expandido === item.id) setExpandido(null);
+      await load();
+    } catch {
+      setError("Error de red al eliminar.");
+    } finally {
+      setDeletingId(null);
+    }
+  }
 
   const filtrados = useMemo(() => {
     const q = busqueda.trim().toLowerCase();
@@ -209,6 +236,7 @@ export function ProductosServiciosPanel() {
                 <th className="hidden px-4 py-3 font-medium md:table-cell">Código</th>
                 <th className="px-4 py-3 font-medium">Materiales</th>
                 <th className="hidden px-4 py-3 font-medium lg:table-cell">Alta</th>
+                <th className="px-4 py-3 text-right font-medium">Acciones</th>
               </tr>
             </thead>
             <tbody>
@@ -217,10 +245,7 @@ export function ProductosServiciosPanel() {
                 const count = item.v2_producto_material?.length ?? 0;
                 return (
                   <Fragment key={item.id}>
-                    <tr
-                      className="cursor-pointer border-b border-zinc-100 hover:bg-zinc-50 dark:border-zinc-800 dark:hover:bg-zinc-950/50"
-                      onClick={() => setExpandido(abierto ? null : item.id)}
-                    >
+                    <tr className="border-b border-zinc-100 hover:bg-zinc-50 dark:border-zinc-800 dark:hover:bg-zinc-950/50">
                       <td className="px-4 py-3">
                         <p className="font-medium text-zinc-900 dark:text-zinc-50">{item.nombre}</p>
                         <p className="mt-0.5 text-xs text-zinc-500 sm:hidden">
@@ -248,10 +273,28 @@ export function ProductosServiciosPanel() {
                       <td className="hidden px-4 py-3 text-zinc-600 lg:table-cell dark:text-zinc-400">
                         {formatFecha(item.created_at)}
                       </td>
+                      <td className="px-4 py-3" onClick={(e) => e.stopPropagation()}>
+                        <RowActions
+                          deleting={deletingId === item.id}
+                          onEdit={() =>
+                            router.push(`/dashboard/v2/productos-servicios/${item.id}/editar`)
+                          }
+                          onDelete={() => void onDelete(item)}
+                          editLabel="Editar"
+                          deleteLabel="Eliminar"
+                        />
+                        <button
+                          type="button"
+                          onClick={() => setExpandido(abierto ? null : item.id)}
+                          className="mt-1 w-full rounded-lg px-2 py-1 text-right text-xs font-medium text-zinc-500 hover:bg-zinc-100 dark:hover:bg-zinc-800"
+                        >
+                          {abierto ? "Ocultar" : "Ver"}
+                        </button>
+                      </td>
                     </tr>
                     {abierto ? (
                       <tr className="border-b border-zinc-100 dark:border-zinc-800">
-                        <td colSpan={5} className="bg-zinc-50/80 px-4 py-4 dark:bg-zinc-950/50">
+                        <td colSpan={6} className="bg-zinc-50/80 px-4 py-4 dark:bg-zinc-950/50">
                           <div className="space-y-4 text-sm">
                             <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
                               <p>
