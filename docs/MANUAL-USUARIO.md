@@ -60,7 +60,7 @@ Según el tipo de operación, verás un formulario distinto:
 
 ### Comprar café verde
 
-Completá origen, variedad, productor, kilos recibidos, precio, etc. Ese lote quedará disponible para **tueste** en Producción.
+Completá origen, variedad, **gramos recibidos**, precio, etc. **Productor** y **finca** son opcionales. Ese lote quedará disponible para **tueste** en Producción.
 
 ### Comprar packaging
 

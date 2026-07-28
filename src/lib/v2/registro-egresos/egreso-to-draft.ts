@@ -1,4 +1,5 @@
 import { clasificarEgreso } from "./classify";
+import { kilosAlmacenadosAGramosFormulario } from "./cafe-verde-units";
 import type { EgresoListItem } from "./list-types";
 import type { RegistroEgresoDraft } from "./types";
 
@@ -37,7 +38,11 @@ export function egresoToDraft(item: {
       actividad_agua: str(cafe.actividad_agua),
       densidad_g_l: str(cafe.densidad_g_l),
       puntaje_sca: str(cafe.puntaje_sca),
-      kilos_recibidos: str(cafe.kilos_recibidos),
+      kilos_recibidos: kilosAlmacenadosAGramosFormulario(
+        Number(cafe.kilos_recibidos),
+        item.cantidad,
+        item.unidad_medida,
+      ),
       importador: str(cafe.importador),
       numero_factura: str(cafe.numero_factura),
       certificados: Array.isArray(cafe.certificados) ? cafe.certificados : [],

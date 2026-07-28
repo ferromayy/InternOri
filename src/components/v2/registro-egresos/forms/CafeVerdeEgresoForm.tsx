@@ -1,5 +1,6 @@
 "use client";
 
+import { etapaCantidadAGramos } from "@/lib/v2/registro-egresos/cafe-verde-units";
 import { CERTIFICADOS_CAFE, PROCESOS_CAFE } from "@/lib/v2/registro-egresos/catalogos";
 import type { EtapaGeneral } from "@/lib/v2/registro-egresos/types";
 import { FormEvent, useState } from "react";
@@ -71,8 +72,10 @@ type Props = {
 export function CafeVerdeEgresoForm({ general, onSubmit, submitting, initialDetalle }: Props) {
   const [form, setForm] = useState<CafeVerdeDetalle>(() => ({
     ...empty,
-    kilos_recibidos: general.cantidad || "",
     ...initialDetalle,
+    kilos_recibidos: initialDetalle?.kilos_recibidos?.trim()
+      ? initialDetalle.kilos_recibidos
+      : etapaCantidadAGramos(general.cantidad, general.unidadMedida) || "",
     certificados: Array.isArray(initialDetalle?.certificados)
       ? initialDetalle.certificados
       : empty.certificados,
@@ -184,16 +187,15 @@ export function CafeVerdeEgresoForm({ general, onSubmit, submitting, initialDeta
             className={inputClass}
           />
         </FormField>
-        <FormField label="Productor" id="productor" required>
+        <FormField label="Productor" id="productor" hint="Opcional">
           <input
             id="productor"
-            required
             value={form.productor}
             onChange={(e) => patch("productor", e.target.value)}
             className={inputClass}
           />
         </FormField>
-        <FormField label="Finca / finca-cooperativa" id="finca">
+        <FormField label="Finca / finca-cooperativa" id="finca" hint="Opcional">
           <input
             id="finca"
             value={form.finca}
@@ -290,13 +292,19 @@ export function CafeVerdeEgresoForm({ general, onSubmit, submitting, initialDeta
       </FormSection>
 
       <FormSection title="Recepción" description="Cantidades del lote. El costo se carga en la etapa general.">
-        <FormField label="Kilos recibidos" id="kilos" required>
+        <FormField
+          label="Gramos recibidos"
+          id="kilos"
+          required
+          hint="En gramos (g), como en Producción. Si en etapa 1 cargaste en kg, se convierte acá."
+        >
           <input
             id="kilos"
             required
             inputMode="decimal"
             value={form.kilos_recibidos}
             onChange={(e) => patch("kilos_recibidos", e.target.value)}
+            placeholder="Ej: 5226"
             className={inputClass}
           />
         </FormField>

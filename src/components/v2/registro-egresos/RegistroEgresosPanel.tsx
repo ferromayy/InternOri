@@ -82,7 +82,8 @@ function DetalleRow({ item }: { item: EgresoListItem }) {
             Café verde
           </p>
           <p className="mt-1">
-            Lote {cafe.lote_interno} · {cafe.variedad} · {cafe.origen} · {cafe.productor}
+            Lote {cafe.lote_interno} · {cafe.variedad} · {cafe.origen}
+            {cafe.productor?.trim() ? ` · ${cafe.productor}` : ""}
           </p>
         </div>
       ) : null}

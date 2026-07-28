@@ -1,4 +1,5 @@
 import { OPERACION_A_FORMULARIO } from "./catalogos";
+import { gramosFormularioAKilos } from "./cafe-verde-units";
 import { formularioPorOperacion } from "./classify";
 import type {
   EtapaGeneral,
@@ -138,19 +139,20 @@ function validateCafeVerdeDetalle(
   const productor = text(detalle.productor);
   const variedad = text(detalle.variedad);
   const proceso = text(detalle.proceso);
-  const kilos_recibidos = num(detalle.kilos_recibidos);
+  const gramos_recibidos = num(detalle.kilos_recibidos);
   const fecha_compra = text(detalle.fecha_compra);
   const proveedor = text(detalle.proveedor);
 
-  if (!lote_interno || !origen || !productor || !variedad || !proceso) {
+  if (!lote_interno || !origen || !variedad || !proceso) {
     return { ok: false, error: "Completá los campos obligatorios del lote de café verde" };
   }
-  if (kilos_recibidos === null || kilos_recibidos <= 0) {
-    return { ok: false, error: "Kilos recibidos inválidos" };
+  if (gramos_recibidos === null || gramos_recibidos <= 0) {
+    return { ok: false, error: "Gramos recibidos inválidos" };
   }
   if (!fecha_compra) return { ok: false, error: "Fecha de compra obligatoria" };
   if (!proveedor) return { ok: false, error: "Proveedor obligatorio" };
 
+  const kilos_recibidos = gramosFormularioAKilos(gramos_recibidos);
   const precio_por_kg = costoTotal / kilos_recibidos;
 
   const certificados = Array.isArray(detalle.certificados)
@@ -163,7 +165,7 @@ function validateCafeVerdeDetalle(
       lote_interno,
       origen,
       region: text(detalle.region) || null,
-      productor,
+      productor: productor || "",
       finca: text(detalle.finca) || null,
       variedad,
       proceso,

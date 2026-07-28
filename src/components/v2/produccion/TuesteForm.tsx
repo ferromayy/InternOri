@@ -215,9 +215,14 @@ export function TuesteForm({ onSaved, editingItem = null, onCancelEdit }: Props)
 
         {loteSeleccionado ? (
           <p className="sm:col-span-2 text-xs text-zinc-500 dark:text-zinc-400">
-            {loteSeleccionado.origen} · {loteSeleccionado.productor} · iniciales{" "}
-            {kgToGr(loteSeleccionado.kilos_recibidos).toFixed(0)} g · ya tostados{" "}
-            {kgToGr(loteSeleccionado.kg_tostado_acumulado).toFixed(0)} g
+            {[
+              loteSeleccionado.origen,
+              loteSeleccionado.productor?.trim() || null,
+              `iniciales ${kgToGr(loteSeleccionado.kilos_recibidos).toFixed(0)} g`,
+              `ya tostados ${kgToGr(loteSeleccionado.kg_tostado_acumulado).toFixed(0)} g`,
+            ]
+              .filter(Boolean)
+              .join(" · ")}
           </p>
         ) : null}
 
