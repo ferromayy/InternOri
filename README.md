@@ -1,13 +1,16 @@
 # InternOri
 
-Sistema de gestión para café: libro de egresos, catálogo de productos, packaging y producción (tueste y fraccionado).
+Esqueleto base: login + Next.js + Supabase + Vercel. La lógica de negocio se construye desde cero.
 
-## Documentación
+## Stack
 
-- **[Manual de usuario](docs/MANUAL-USUARIO.md)** — Guía operativa (egresos, productos con editar/eliminar, packaging, tueste/fraccionado).
-- **[Documentación para desarrolladores](docs/DESARROLLADOR.md)** — Arquitectura, setup, API y base de datos.
+- Next.js 16 (App Router) + React 19 + TypeScript
+- Tailwind CSS 4
+- Supabase (cliente listo; schema a definir)
+- Auth por cookie (`AUTH_USERNAME` / `AUTH_PASSWORD` / `AUTH_SECRET`)
+- Deploy en Vercel
 
-## Inicio rápido (desarrollo)
+## Inicio rápido
 
 ```bash
 cp .env.example .env.local   # completar Supabase y AUTH_*
@@ -15,12 +18,18 @@ npm install
 npm run dev
 ```
 
-Abrí [http://localhost:3000](http://localhost:3000) (redirige a `/dashboard/v2` tras el login).
+Abrí [http://localhost:3000](http://localhost:3000) → login → `/dashboard`.
 
-Aplicá el schema v2 en Supabase:
+## Qué hay hoy
 
-- **Base nueva:** ejecutá `supabase/scripts/setup-fresh-v2.sql` en el SQL Editor.
-- **Base existente:** migraciones `024`–`038` en orden.
+| Pieza | Ruta |
+|-------|------|
+| Login | `/login` |
+| Auth API | `/api/auth/login`, `/api/auth/logout` |
+| Home post-login | `/dashboard` |
+| Cliente Supabase | `src/lib/supabase/` |
 
-En Vercel, tras cambiar `NEXT_PUBLIC_SUPABASE_*`, hacé **Redeploy** (esas vars se fijan en el build).
+## Próximos pasos
 
+1. Definir estructura de negocio y tablas en Supabase.
+2. Agregar pantallas bajo `/dashboard/...` y APIs bajo `/api/...`.
