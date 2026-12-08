@@ -1,0 +1,10 @@
+# Config mínima para CLI de Supabase (migraciones remotas).
+# El project_id es el ref del dashboard.
+
+project_id = "poznegkitpsokrsdgxvj"
+
+[db]
+major_version = 15
+
+[db.migrations]
+schema_paths = []

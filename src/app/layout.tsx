@@ -13,8 +13,8 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "InternOri",
-  description: "InternOri",
+  title: "Orí Gestión",
+  description: "Gestión empresarial para Orí Tostadores",
 };
 
 export default function RootLayout({

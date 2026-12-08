@@ -1,35 +1,61 @@
-# InternOri
+# InternOri → Orí Gestión
 
-Esqueleto base: login + Next.js + Supabase + Vercel. La lógica de negocio se construye desde cero.
+Aplicación web de gestión (ERP) para Orí Tostadores de Café.
+
+Se construye **por fases** sobre login + Next.js + Supabase + Vercel.
 
 ## Stack
 
 - Next.js 16 (App Router) + React 19 + TypeScript
 - Tailwind CSS 4
-- Supabase (cliente listo; schema a definir)
-- Auth por cookie (`AUTH_USERNAME` / `AUTH_PASSWORD` / `AUTH_SECRET`)
-- Deploy en Vercel
+- Supabase (Postgres) — proyecto `poznegkitpsokrsdgxvj`
+- Schema de negocio: **`gestion`**
+- Auth por cookie (`AUTH_USERNAME` / `AUTH_PASSWORD` / `AUTH_SECRET`) — un solo usuario por ahora
+- Deploy: Vercel `intern-ori-jqco` → https://intern-ori-jqco.vercel.app
+
+## Documentación
+
+| Doc | Contenido |
+|-----|-----------|
+| [Manual de usuario](docs/MANUAL-USUARIO.md) | Cómo usar Maestros y Registros |
+| [Desarrollador](docs/DESARROLLADOR.md) | Setup, cuentas, fases, convenciones |
+| [Arquitectura Orí Gestión](docs/ARQUITECTURA-ORI-GESTION.md) | ER, decisiones, plan |
+| [Migraciones](docs/SUPABASE-MIGRACIONES.md) | `db:push` / `db:status` sin pegar SQL |
+| [Supabase](supabase/README.md) | Schema `gestion`, Exposed schemas |
 
 ## Inicio rápido
 
 ```bash
-cp .env.example .env.local   # completar Supabase y AUTH_*
+cp .env.example .env.local   # Supabase, AUTH_*, DATABASE_URL o SUPABASE_DB_PASSWORD
 npm install
+npm run db:push              # aplica migraciones 001–003
 npm run dev
 ```
 
-Abrí [http://localhost:3000](http://localhost:3000) → login → `/dashboard`.
+Abrí [http://localhost:3000](http://localhost:3000) → login → Dashboard.
 
-## Qué hay hoy
+## Estado actual (Fases 1–4)
 
-| Pieza | Ruta |
-|-------|------|
-| Login | `/login` |
-| Auth API | `/api/auth/login`, `/api/auth/logout` |
-| Home post-login | `/dashboard` |
-| Cliente Supabase | `src/lib/supabase/` |
+| Área | Estado |
+|------|--------|
+| Login / Dashboard | Listo |
+| Maestros (CRUD) | Listo |
+| Registros (borrador / confirmar / anular) | Listo |
+| Migraciones `001`–`003` | Aplicadas en Supabase |
+| Finanzas / compras al confirmar | Pendiente (Fase 5) |
+| Inventario / producción | Pendiente |
 
-## Próximos pasos
+**Importante:** confirmar un registro aún **no** mueve caja ni stock.
 
-1. Definir estructura de negocio y tablas en Supabase.
-2. Agregar pantallas bajo `/dashboard/...` y APIs bajo `/api/...`.
+## Cuentas
+
+| Servicio | Dónde |
+|----------|--------|
+| GitHub | `ferromayy/InternOri` |
+| Vercel | `ferromayy` / `intern-ori-jqco` |
+| Supabase | `poznegkitpsokrsdgxvj` |
+
+## Variables
+
+- **Local (`.env.local`):** `NEXT_PUBLIC_SUPABASE_*`, `AUTH_*`, y `DATABASE_URL` / `SUPABASE_DB_PASSWORD` para migraciones.
+- **Vercel:** solo `NEXT_PUBLIC_SUPABASE_*` + `AUTH_*`. **No** subir password de Postgres.
