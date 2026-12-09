@@ -9,11 +9,14 @@ Quedó un esqueleto con login y cliente Supabase. Sobre eso se construye **Orí 
 |-------|--------|
 | Login / logout / middleware | Listo |
 | Dashboard vacío `/dashboard` | Listo |
-| Schema Postgres `gestion` | Aplicado (`001` + `002` + `003`) |
+| Schema Postgres `gestion` | Aplicado (`001`–`006`) |
 | Tablas legacy inventario | Borradas (`drop-legacy-inventario.sql`) |
-| Maestros (CRUD UI) | Listo (elementos, categorías, proveedores, cuentas, ubicaciones) |
-| Registros (operación universal) | Listo (Fase 4: borrador / confirmar / anular; sin efectos aún) |
-| UI ERP / APIs de negocio | En curso (siguiente: Fase 5 finanzas + compras) |
+| Maestros (CRUD UI) | Listo |
+| Registros (operación universal) | Listo (Fase 4) |
+| Finanzas + compras al confirmar | Listo (Fase 5) |
+| Inventario (stock por recepción) | Listo (Fase 6) |
+| Producción / tueste | Listo (Fase 7: merma y rendimiento) |
+| UI ERP / APIs de negocio | En curso (siguiente: Fase 8 capital) |
 | Multi-usuario / roles | No (por ahora) |
 | Ventas | Fuera de v1 (API futura) |
 
@@ -140,9 +143,9 @@ Pasos:
 | 2 | ER + schema `gestion` + seeds | Hecha (`001`–`003`) |
 | 3 | Maestros (CRUD elementos, categorías, …) | Hecha |
 | 4 | Registro universal dinámico | Hecha (`003` + UI) |
-| 5 | Finanzas + compras | Pendiente |
-| 6 | Inventario + UoM | Pendiente |
-| 7 | Producción | Pendiente |
+| 5 | Finanzas + compras | Hecha (`004` + efectos al confirmar) |
+| 6 | Inventario + UoM | Hecha (`005` + stock por recepción) |
+| 7 | Producción | Hecha (`006` + tueste/merma) |
 | 8 | Capital + activos | Pendiente |
 | 9 | Dashboard e informes | Pendiente |
 | 10 | Seguridad, pruebas, API ventas | Pendiente |

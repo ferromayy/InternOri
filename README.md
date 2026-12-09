@@ -17,10 +17,10 @@ Se construye **por fases** sobre login + Next.js + Supabase + Vercel.
 
 | Doc | Contenido |
 |-----|-----------|
-| [Manual de usuario](docs/MANUAL-USUARIO.md) | Cómo usar Maestros y Registros |
+| [Manual de usuario](docs/MANUAL-USUARIO.md) | Cómo usar cada módulo |
 | [Desarrollador](docs/DESARROLLADOR.md) | Setup, cuentas, fases, convenciones |
 | [Arquitectura Orí Gestión](docs/ARQUITECTURA-ORI-GESTION.md) | ER, decisiones, plan |
-| [Migraciones](docs/SUPABASE-MIGRACIONES.md) | `db:push` / `db:status` sin pegar SQL |
+| [Migraciones](docs/SUPABASE-MIGRACIONES.md) | `db:push` / `db:status` |
 | [Supabase](supabase/README.md) | Schema `gestion`, Exposed schemas |
 
 ## Inicio rápido
@@ -28,24 +28,27 @@ Se construye **por fases** sobre login + Next.js + Supabase + Vercel.
 ```bash
 cp .env.example .env.local   # Supabase, AUTH_*, DATABASE_URL o SUPABASE_DB_PASSWORD
 npm install
-npm run db:push              # aplica migraciones 001–003
+npm run db:push              # aplica migraciones 001–006
 npm run dev
 ```
 
 Abrí [http://localhost:3000](http://localhost:3000) → login → Dashboard.
 
-## Estado actual (Fases 1–4)
+## Estado actual (Fases 1–7)
 
 | Área | Estado |
 |------|--------|
 | Login / Dashboard | Listo |
 | Maestros (CRUD) | Listo |
 | Registros (borrador / confirmar / anular) | Listo |
-| Migraciones `001`–`003` | Aplicadas en Supabase |
-| Finanzas / compras al confirmar | Pendiente (Fase 5) |
-| Inventario / producción | Pendiente |
+| Finanzas (caja al confirmar) | Listo |
+| Compras + recepción | Listo |
+| Inventario (stock) | Listo |
+| Producción / tueste (merma y rendimiento) | Listo |
+| Migraciones `001`–`006` | Aplicadas en Supabase |
+| Capital / activos / informes | Pendiente |
 
-**Importante:** confirmar un registro aún **no** mueve caja ni stock.
+**Flujo típico:** compra de verde (Registro) → stock → tueste (Producción: peso verde + peso final) → stock de tostado. Compra grande de verde y tuestes chicos son independientes.
 
 ## Cuentas
 

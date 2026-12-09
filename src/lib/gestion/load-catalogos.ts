@@ -11,6 +11,7 @@ export async function loadOperacionCatalogos() {
     proveedores,
     elementos,
     unidades,
+    cuentas,
   ] = await Promise.all([
     supabase.from("tipo_operacion").select("id, codigo, nombre").eq("activo", true).order("orden"),
     supabase
@@ -31,6 +32,11 @@ export async function loadOperacionCatalogos() {
       .eq("activo", true)
       .order("nombre"),
     supabase.from("unidad_medida").select("id, codigo, nombre").eq("activo", true).order("codigo"),
+    supabase
+      .from("cuenta_financiera")
+      .select("id, nombre, moneda_id, tipo")
+      .eq("activo", true)
+      .order("nombre"),
   ]);
 
   return {
@@ -41,6 +47,7 @@ export async function loadOperacionCatalogos() {
     proveedores: proveedores.data ?? [],
     elementos: elementos.data ?? [],
     unidades: unidades.data ?? [],
+    cuentas: cuentas.data ?? [],
     errors: [
       tipos.error,
       categorias.error,
@@ -49,6 +56,7 @@ export async function loadOperacionCatalogos() {
       proveedores.error,
       elementos.error,
       unidades.error,
+      cuentas.error,
     ]
       .filter(Boolean)
       .map((e) => e!.message),

@@ -5,6 +5,7 @@ import {
   anularOperacion,
   confirmOperacion,
   deleteOperacion,
+  reaplicarEfectosOperacion,
   saveOperacion,
 } from "@/app/dashboard/registros/actions";
 import { FormAlert } from "@/components/maestros/FormAlert";
@@ -37,6 +38,7 @@ export type OperacionInitial = {
   categoria_id?: string | null;
   subcategoria_id?: string | null;
   proveedor_id?: string | null;
+  cuenta_financiera_id?: string | null;
   moneda_id?: string;
   monto_total?: number | string | null;
   tipo_cambio?: number | string | null;
@@ -47,6 +49,8 @@ export type OperacionInitial = {
   estado?: string;
   lineas?: LineaDraft[];
 };
+
+type CuentaOption = Option & { moneda_id: string; tipo: string };
 
 function todayISO() {
   const d = new Date();
@@ -101,6 +105,8 @@ export function OperacionForm({
   proveedores,
   elementos,
   unidades,
+  cuentas,
+  needsEfectos = false,
 }: {
   initial?: OperacionInitial;
   tipos: Option[];
@@ -110,6 +116,9 @@ export function OperacionForm({
   proveedores: Option[];
   elementos: ElementoOption[];
   unidades: Option[];
+  cuentas: CuentaOption[];
+  /** Confirmada antes de Fase 5: falta generar caja/compra */
+  needsEfectos?: boolean;
 }) {
   const [state, action] = useActionState<ActionState, FormData>(saveOperacion, null);
   const isEdit = Boolean(initial?.id);
@@ -281,17 +290,41 @@ export function OperacionForm({
               </select>
             </div>
             <div className="space-y-1">
-              <label htmlFor="codigo" className={labelClassName}>
-                Código interno
+              <label htmlFor="cuenta_financiera_id" className={labelClassName}>
+                Cuenta (caja/banco)
               </label>
-              <input
-                id="codigo"
-                name="codigo"
-                defaultValue={initial?.codigo ?? ""}
+              <select
+                id="cuenta_financiera_id"
+                name="cuenta_financiera_id"
+                defaultValue={
+                  initial?.cuenta_financiera_id ?? cuentas[0]?.id ?? ""
+                }
                 className={fieldClassName}
-                placeholder="Opcional"
-              />
+              >
+                <option value="">Automática (primera activa)</option>
+                {cuentas.map((c) => (
+                  <option key={c.id} value={c.id}>
+                    {c.nombre}
+                  </option>
+                ))}
+              </select>
+              <p className="text-xs text-zinc-500">
+                Al confirmar, se registra el movimiento de caja en esta cuenta.
+              </p>
             </div>
+          </div>
+
+          <div className="space-y-1">
+            <label htmlFor="codigo" className={labelClassName}>
+              Código interno
+            </label>
+            <input
+              id="codigo"
+              name="codigo"
+              defaultValue={initial?.codigo ?? ""}
+              className={fieldClassName}
+              placeholder="Opcional"
+            />
           </div>
 
           <div className="grid gap-4 sm:grid-cols-3">
@@ -530,7 +563,19 @@ export function OperacionForm({
                 label="Confirmar"
                 pendingLabel="Confirmando…"
                 className={primaryButtonClassName}
-                confirmMessage="¿Confirmar esta operación? En fases siguientes impactará finanzas/inventario."
+                confirmMessage="¿Confirmar? Se registrará el movimiento de caja y, si hay líneas de egreso, la compra/recepción."
+              />
+            </form>
+          ) : null}
+
+          {estado === "confirmada" && needsEfectos ? (
+            <form action={reaplicarEfectosOperacion}>
+              <input type="hidden" name="id" value={initial.id} />
+              <StatusButton
+                label="Completar efectos pendientes"
+                pendingLabel="Generando…"
+                className={primaryButtonClassName}
+                confirmMessage="¿Generar los efectos que falten (caja, compra y/o stock)?"
               />
             </form>
           ) : null}

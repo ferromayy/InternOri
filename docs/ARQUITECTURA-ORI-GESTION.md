@@ -190,12 +190,15 @@ Sin eso, PostgREST no verá las tablas nuevas aunque existan en Postgres.
 | `001_gestion_schema.sql` | Crea schema, grants, `set_updated_at`, seeds mínimos (monedas, UoM, tipos) |
 | `002_gestion_maestros.sql` | Tablas de maestros (Fase 3) |
 | `003_gestion_operaciones.sql` | Registro universal (`operacion`, líneas, efectos) |
-| `004+` | Finanzas, compras, etc. (fases siguientes) |
+| `004_gestion_finanzas_compras.sql` | Caja, obligaciones, pagos, compras, recepción |
+| `005_gestion_inventario.sql` | Lotes + movimientos de inventario |
+| `006_gestion_produccion.sql` | Órdenes de tueste (merma / rendimiento) |
+| `007+` | Capital, etc. (fases siguientes) |
 
 ---
 
 ## Avance
 
-1. `001`–`003` aplicadas; schema `gestion` expuesto.  
-2. UI Maestros (Fase 3) y Registros (Fase 4) listas.  
-3. Siguiente: finanzas + compras (Fase 5) y efectos al confirmar.
+1. `001`–`006` aplicadas; schema `gestion` expuesto.  
+2. Fases 1–7 listas (maestros → registros → finanzas/compras → inventario → producción).  
+3. Siguiente: capital + activos (Fase 8).

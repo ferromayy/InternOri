@@ -33,6 +33,7 @@ export default async function NuevaOperacionPage() {
         proveedores={catalogos.proveedores}
         elementos={catalogos.elementos}
         unidades={catalogos.unidades}
+        cuentas={catalogos.cuentas}
       />
     </div>
   );

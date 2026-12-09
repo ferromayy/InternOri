@@ -6,6 +6,10 @@ import {
   optionalUuid,
   requiredString,
 } from "@/lib/gestion/form-data";
+import {
+  applyAnularEffects,
+  applyConfirmEffects,
+} from "@/lib/gestion/efectos-operacion";
 import { SESSION_COOKIE, verifySessionCookie } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
 import { cookies } from "next/headers";
@@ -119,6 +123,7 @@ export async function saveOperacion(
       categoria_id: optionalUuid(formData, "categoria_id"),
       subcategoria_id: optionalUuid(formData, "subcategoria_id"),
       proveedor_id: optionalUuid(formData, "proveedor_id"),
+      cuenta_financiera_id: optionalUuid(formData, "cuenta_financiera_id"),
       moneda_id: requiredString(formData, "moneda_id"),
       monto_total,
       tipo_cambio: optionalNumber(formData, "tipo_cambio"),
@@ -207,6 +212,7 @@ export async function saveOperacion(
 export async function confirmOperacion(formData: FormData) {
   const id = requiredString(formData, "id");
   const supabase = await createClient();
+  const actor = await actorName();
   const { data, error: fetchError } = await supabase
     .from("operacion")
     .select("id, estado")
@@ -216,24 +222,76 @@ export async function confirmOperacion(formData: FormData) {
   if (data.estado !== "borrador" && data.estado !== "pendiente_clasificacion") {
     throw new Error("Solo se confirman borradores o pendientes");
   }
+
+  const { warnings } = await applyConfirmEffects(supabase, id, actor);
+
   const { error } = await supabase
     .from("operacion")
-    .update({ estado: "confirmada", fecha_efectiva: new Date().toISOString().slice(0, 10) })
+    .update({
+      estado: "confirmada",
+      fecha_efectiva: new Date().toISOString().slice(0, 10),
+    })
     .eq("id", id);
   if (error) throw new Error(error.message);
+
   revalidateRegistros(`/dashboard/registros/${id}`);
-  redirect(`/dashboard/registros/${id}?ok=1`);
+  revalidatePath("/dashboard/finanzas");
+  revalidatePath("/dashboard/compras");
+  revalidatePath("/dashboard/inventario");
+  const q = warnings.length
+    ? `?ok=1&warn=${encodeURIComponent(warnings.join(" | "))}`
+    : "?ok=1";
+  redirect(`/dashboard/registros/${id}${q}`);
+}
+
+/** Para operaciones confirmadas con efectos pendientes (caja/compra/stock). */
+export async function reaplicarEfectosOperacion(formData: FormData) {
+  const id = requiredString(formData, "id");
+  const supabase = await createClient();
+  const actor = await actorName();
+  const { data, error: fetchError } = await supabase
+    .from("operacion")
+    .select("id, estado")
+    .eq("id", id)
+    .maybeSingle();
+  if (fetchError || !data) throw new Error("Operación no encontrada");
+  if (data.estado !== "confirmada") {
+    throw new Error("Solo se reaplican efectos en operaciones confirmadas");
+  }
+
+  const { warnings } = await applyConfirmEffects(supabase, id, actor);
+  revalidateRegistros(`/dashboard/registros/${id}`);
+  revalidatePath("/dashboard/finanzas");
+  revalidatePath("/dashboard/compras");
+  revalidatePath("/dashboard/inventario");
+  const q = warnings.length
+    ? `?ok=1&warn=${encodeURIComponent(warnings.join(" | "))}`
+    : "?ok=1";
+  redirect(`/dashboard/registros/${id}${q}`);
 }
 
 export async function anularOperacion(formData: FormData) {
   const id = requiredString(formData, "id");
   const supabase = await createClient();
+  const { data, error: fetchError } = await supabase
+    .from("operacion")
+    .select("id, estado")
+    .eq("id", id)
+    .maybeSingle();
+  if (fetchError || !data) throw new Error("Operación no encontrada");
+  if (data.estado === "anulada") throw new Error("Ya está anulada");
+
+  await applyAnularEffects(supabase, id);
+
   const { error } = await supabase
     .from("operacion")
     .update({ estado: "anulada", anulado_at: new Date().toISOString() })
     .eq("id", id);
   if (error) throw new Error(error.message);
   revalidateRegistros(`/dashboard/registros/${id}`);
+  revalidatePath("/dashboard/finanzas");
+  revalidatePath("/dashboard/compras");
+  revalidatePath("/dashboard/inventario");
   redirect(`/dashboard/registros/${id}?ok=1`);
 }
 
