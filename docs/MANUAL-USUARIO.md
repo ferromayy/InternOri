@@ -2,58 +2,62 @@
 
 ## Acceso
 
-1. Local: `http://localhost:3000` · Prod: https://intern-ori-jqco.vercel.app  
-2. Login con usuario y contraseña  
-3. Dashboard → menú lateral  
-4. Cerrar sesión cuando termines  
+Local `http://localhost:3000` · Prod https://intern-ori-jqco.vercel.app → login → Dashboard.
 
-## Módulos (Fases 1–7)
+## Módulos (Fases 1–8)
 
 ### Maestros
-Catálogos: elementos, categorías/subcategorías, proveedores, cuentas, ubicaciones.  
-Alta / edición / eliminar.
-
-**Tipos de elemento útiles:** café verde, café tostado, packaging, insumos.
+Catálogos: monedas, unidades, categorías, elementos (café verde / tostado), proveedores, cuentas, ubicaciones.
 
 ### Registros
-Entrada única de operaciones (ingresos / egresos / internos).
-
-1. Nueva operación → tipo, categoría, cuenta, líneas opcionales  
-2. Guardar borrador → **Confirmar**  
-3. Al confirmar: caja (Finanzas); si hay líneas de egreso → compra + recepción + **stock**
+Operaciones universales (ingresos, egresos, internos). Flujo: **borrador → Confirmar → Anular**.  
+Al confirmar se disparan efectos (caja, compra/recepción, stock según el tipo).
 
 ### Finanzas
-Saldos por cuenta y movimientos de caja.
+Movimientos de caja y saldos por cuenta. Se alimentan al confirmar registros (y capital).
 
 ### Compras
-Compras/recepciones generadas al confirmar egresos con líneas.
+Compras y recepción de mercadería. La recepción genera entrada de inventario.
 
 ### Inventario
-Saldos por elemento y ubicación + últimos movimientos.
+Stock por elemento/ubicación. Solo cambia con movimientos (nunca a mano).
 
 ### Producción (tueste)
-La compra de verde y el tueste son **separados**:
 
-1. **Ingreso de verde (mucha cantidad):** Registro egreso + líneas del elemento verde → Confirmar → stock  
-2. **Tueste (parte de ese stock):** Producción → Nueva orden → peso verde de *ese* batch  
-3. Después del tueste: cargá el **peso final tostado**  
-4. El sistema calcula merma (kg), % merma y rendimiento %  
-5. Completar → sale verde del stock y entra tostado  
+**Importante:** comprar verde ≠ tostar.
 
-## Organización packaging (recordatorio)
+1. **Comprá / recibí el verde** en **Registros** (o Compras) → entra al stock.
+2. **Producción → Nueva orden:** elegí el **café verde** y el **peso de la tanda**.  
+   El **café tostado puede quedar en blanco** (“Todavía no tostado”) si aún no tostaste.
+3. Crear la orden **no mueve stock**.
+4. Cuando termines el tueste: abrí la orden → **Completar tueste**:
+   - Elegí el **elemento tostado**
+   - Ingresá el **peso final**
+   - Ahí salen kilos de verde y **recién entra el tostado al stock**
+   - Se calculan merma y rendimiento
 
-| Nivel | Ejemplo |
-|-------|---------|
-| Categoría | Packaging |
-| Subcategoría | Stickers |
-| Elemento | Sticker principal FRUTO-B1 |
-| Línea del registro | Ese elemento + cantidad + precio |
+En el listado, si aún no elegiste tostado, aparece como **pendiente**.
+
+### Capital
+Aportes, retiros y préstamos:
+1. **Capital → Nuevo movimiento**
+2. Tipo, monto, cuenta
+3. Borrador → **Confirmar** → impacta **Finanzas** (caja)
+
+### Activos
+Bienes de uso (tostadora, molino, etc.):
+1. **Activos → Nuevo activo**
+2. Nombre, tipo, valor, fecha, estado
+
+## Flujo típico café
+
+```
+Compra grande de verde (Registros) → stock verde
+        ↓
+Varios tuestes chicos (Producción)
+  · crear orden (verde + kg; tostado opcional)
+  · completar tueste (tostado + kg final) → stock tostado
+```
 
 ## Qué viene
-
-Capital / activos, dashboard e informes.
-
-## Notas
-
-- Un solo usuario por ahora  
-- Datos en Supabase, schema `gestion`  
+Dashboard e informes (Fase 9).

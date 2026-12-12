@@ -61,7 +61,7 @@ export default async function OrdenProduccionDetallePage({
         </h1>
         <p className="mt-1 text-sm text-zinc-500">
           {(verde as { nombre?: string } | null)?.nombre ?? "Verde"} →{" "}
-          {(tostado as { nombre?: string } | null)?.nombre ?? "Tostado"} ·{" "}
+          {(tostado as { nombre?: string } | null)?.nombre ?? "tostado pendiente"} ·{" "}
           {labelEstadoProduccion(row.estado)}
         </p>
       </header>
@@ -100,6 +100,9 @@ export default async function OrdenProduccionDetallePage({
           ordenId={id}
           cantidadVerde={Number(row.cantidad_verde)}
           unidadLabel={unidadLabel}
+          elementoVerdeId={row.elemento_verde_id}
+          elementoTostadoId={row.elemento_tostado_id}
+          elementos={elementos ?? []}
         />
       ) : null}
 

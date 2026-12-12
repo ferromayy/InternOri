@@ -28,13 +28,13 @@ Se construye **por fases** sobre login + Next.js + Supabase + Vercel.
 ```bash
 cp .env.example .env.local   # Supabase, AUTH_*, DATABASE_URL o SUPABASE_DB_PASSWORD
 npm install
-npm run db:push              # aplica migraciones 001–006
+npm run db:push              # aplica migraciones 001–008
 npm run dev
 ```
 
 Abrí [http://localhost:3000](http://localhost:3000) → login → Dashboard.
 
-## Estado actual (Fases 1–7)
+## Estado actual (Fases 1–8)
 
 | Área | Estado |
 |------|--------|
@@ -45,10 +45,13 @@ Abrí [http://localhost:3000](http://localhost:3000) → login → Dashboard.
 | Compras + recepción | Listo |
 | Inventario (stock) | Listo |
 | Producción / tueste (merma y rendimiento) | Listo |
-| Migraciones `001`–`006` | Aplicadas en Supabase |
-| Capital / activos / informes | Pendiente |
+| Tostado opcional hasta completar | Listo (`008`) |
+| Capital (aportes/retiros/préstamos) | Listo |
+| Activos (bienes de uso) | Listo |
+| Migraciones `001`–`008` | Aplicadas en Supabase |
+| Dashboard / informes | Pendiente |
 
-**Flujo típico:** compra de verde (Registro) → stock → tueste (Producción: peso verde + peso final) → stock de tostado. Compra grande de verde y tuestes chicos son independientes.
+**Flujo típico:** compra de verde (Registro) → stock → crear orden de tueste (verde + kg; tostado puede quedar vacío) → **Completar tueste** (tostado + peso final) → stock de tostado. Compra grande de verde y tuestes chicos son independientes; el stock de tostado **solo** se mueve al completar.
 
 ## Cuentas
 

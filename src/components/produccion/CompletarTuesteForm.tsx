@@ -29,20 +29,39 @@ function todayISO() {
   return local.toISOString().slice(0, 10);
 }
 
+type ElementoOption = { id: string; nombre: string; tipo_elemento: string };
+
 export function CompletarTuesteForm({
   ordenId,
   cantidadVerde,
   unidadLabel,
+  elementoVerdeId,
+  elementoTostadoId,
+  elementos,
 }: {
   ordenId: string;
   cantidadVerde: number;
   unidadLabel: string;
+  elementoVerdeId: string;
+  elementoTostadoId?: string | null;
+  elementos: ElementoOption[];
 }) {
   const [state, action] = useActionState<ActionState, FormData>(
     completarOrdenProduccion,
     null,
   );
   const [tostado, setTostado] = useState("");
+
+  const tostadosOpts = elementos.filter(
+    (e) =>
+      e.id !== elementoVerdeId &&
+      (e.tipo_elemento === "cafe_tostado" ||
+        e.tipo_elemento === "otro" ||
+        e.tipo_elemento === "insumo"),
+  );
+  const opciones = tostadosOpts.length
+    ? tostadosOpts
+    : elementos.filter((e) => e.id !== elementoVerdeId);
 
   const preview = useMemo(() => {
     const n = Number(String(tostado).replace(",", "."));
@@ -61,16 +80,38 @@ export function CompletarTuesteForm({
     >
       <input type="hidden" name="id" value={ordenId} />
       <h2 className="text-sm font-semibold text-zinc-900 dark:text-zinc-50">
-        Cargar peso final del tueste
+        Completar tueste (recién acá entra el tostado al stock)
       </h2>
       <p className="text-sm text-zinc-500">
-        Verde cargado:{" "}
+        Verde de esta tanda:{" "}
         <span className="font-medium text-zinc-800 dark:text-zinc-200">
           {cantidadVerde.toLocaleString("es-AR")} {unidadLabel}
         </span>
-        . Ingresá el peso tostado; el sistema calcula merma y rendimiento.
+        . Cuando termines de tostar, cargá el producto tostado y el peso final.
       </p>
       <FormAlert error={state?.error} />
+
+      <div className="space-y-1">
+        <label htmlFor="elemento_tostado_id" className={labelClassName}>
+          Café tostado que entra al stock
+        </label>
+        <select
+          id="elemento_tostado_id"
+          name="elemento_tostado_id"
+          required
+          defaultValue={elementoTostadoId ?? ""}
+          className={fieldClassName}
+        >
+          <option value="" disabled>
+            Elegí elemento tostado
+          </option>
+          {opciones.map((e) => (
+            <option key={e.id} value={e.id}>
+              {e.nombre}
+            </option>
+          ))}
+        </select>
+      </div>
 
       <div className="grid gap-4 sm:grid-cols-2">
         <div className="space-y-1">

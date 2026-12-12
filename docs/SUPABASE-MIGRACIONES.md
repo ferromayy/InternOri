@@ -41,6 +41,13 @@ npm run db:push
 npm run db:status
 ```
 
+Estado esperado (Fases 1–8): `001` … `008` en `[aplicada]`.
+
+| Archivo | Nota |
+|---------|------|
+| `007_gestion_capital_activos.sql` | `activo` + `movimiento_capital` |
+| `008_produccion_tostado_opcional.sql` | tostado nullable hasta completar tueste |
+
 ---
 
 ## Seguridad

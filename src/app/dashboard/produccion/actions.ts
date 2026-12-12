@@ -48,9 +48,15 @@ export async function saveOrdenProduccion(
       return { error: "Cantidad verde inválida" };
     }
 
+    const elementoTostadoId = optionalUuid(formData, "elemento_tostado_id");
+    const elementoVerdeId = requiredString(formData, "elemento_verde_id");
+    if (elementoTostadoId && elementoTostadoId === elementoVerdeId) {
+      return { error: "Si elegís tostado, debe ser distinto del verde" };
+    }
+
     const payload = {
-      elemento_verde_id: requiredString(formData, "elemento_verde_id"),
-      elemento_tostado_id: requiredString(formData, "elemento_tostado_id"),
+      elemento_verde_id: elementoVerdeId,
+      elemento_tostado_id: elementoTostadoId,
       ubicacion_id: requiredString(formData, "ubicacion_id"),
       unidad_medida_id: optionalUuid(formData, "unidad_medida_id"),
       cantidad_verde: cantidadVerde,
@@ -58,10 +64,6 @@ export async function saveOrdenProduccion(
       codigo: optionalString(formData, "codigo"),
       notas: optionalString(formData, "notas"),
     };
-
-    if (payload.elemento_verde_id === payload.elemento_tostado_id) {
-      return { error: "El elemento verde y el tostado deben ser distintos" };
-    }
 
     const supabase = await createClient();
     const actor = await actorName();
@@ -132,6 +134,15 @@ export async function completarOrdenProduccion(
       return { error: "La orden está anulada" };
     }
 
+    const elementoTostadoId =
+      optionalUuid(formData, "elemento_tostado_id") ?? op.elemento_tostado_id;
+    if (!elementoTostadoId) {
+      return { error: "Elegí el café tostado que entra al stock" };
+    }
+    if (elementoTostadoId === op.elemento_verde_id) {
+      return { error: "El café tostado debe ser distinto del verde" };
+    }
+
     let calc;
     try {
       calc = calcularTueste(Number(op.cantidad_verde), cantidadTostada);
@@ -153,9 +164,9 @@ export async function completarOrdenProduccion(
     });
     if (outError) return { error: `Stock verde: ${outError.message}` };
 
-    // Entrada de café tostado (la merma queda en la orden: verde − tostado; no se descuenta 2 veces)
+    // Entrada de café tostado (recién acá entra al stock)
     const { error: inError } = await supabase.from("movimiento_inventario").insert({
-      elemento_id: op.elemento_tostado_id,
+      elemento_id: elementoTostadoId,
       ubicacion_id: op.ubicacion_id,
       tipo: "produccion",
       cantidad: cantidadTostada,
@@ -170,6 +181,7 @@ export async function completarOrdenProduccion(
     const { error } = await supabase
       .from("orden_produccion")
       .update({
+        elemento_tostado_id: elementoTostadoId,
         cantidad_tostada: cantidadTostada,
         merma_kg: calc.mermaKg,
         merma_pct: calc.mermaPct,

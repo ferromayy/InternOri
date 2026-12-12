@@ -28,8 +28,9 @@ export default async function ProduccionPage() {
             Producción
           </h1>
           <p className="mt-2 max-w-2xl text-sm text-zinc-600 dark:text-zinc-400">
-            Órdenes de tueste: cargás peso verde y, al terminar, el peso tostado. El sistema
-            calcula merma y rendimiento.
+            Órdenes de tueste: primero el verde y el peso de la tanda; al terminar, el tostado y el
+            peso final. El sistema calcula merma y rendimiento. El tostado no entra al stock hasta
+            completar.
           </p>
         </div>
         <Link href="/dashboard/produccion/nuevo" className={primaryButtonClassName}>
@@ -85,7 +86,7 @@ export default async function ProduccionPage() {
                     <td className="px-4 py-3 text-zinc-700 dark:text-zinc-300">
                       {(verde as { nombre?: string } | null)?.nombre ?? "—"}
                       {" → "}
-                      {(tostado as { nombre?: string } | null)?.nombre ?? "—"}
+                      {(tostado as { nombre?: string } | null)?.nombre ?? "pendiente"}
                     </td>
                     <td className="px-4 py-3 tabular-nums text-zinc-600 dark:text-zinc-400">
                       {Number(row.cantidad_verde).toLocaleString("es-AR")}

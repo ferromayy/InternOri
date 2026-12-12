@@ -8,15 +8,16 @@ Quedó un esqueleto con login y cliente Supabase. Sobre eso se construye **Orí 
 | Pieza | Estado |
 |-------|--------|
 | Login / logout / middleware | Listo |
-| Dashboard vacío `/dashboard` | Listo |
-| Schema Postgres `gestion` | Aplicado (`001`–`006`) |
+| Dashboard `/dashboard` | Listo |
+| Schema Postgres `gestion` | Aplicado (`001`–`008`) |
 | Tablas legacy inventario | Borradas (`drop-legacy-inventario.sql`) |
 | Maestros (CRUD UI) | Listo |
 | Registros (operación universal) | Listo (Fase 4) |
 | Finanzas + compras al confirmar | Listo (Fase 5) |
 | Inventario (stock por recepción) | Listo (Fase 6) |
-| Producción / tueste | Listo (Fase 7: merma y rendimiento) |
-| UI ERP / APIs de negocio | En curso (siguiente: Fase 8 capital) |
+| Producción / tueste | Listo (Fase 7 + `008` tostado opcional) |
+| Capital + activos | Listo (Fase 8) |
+| UI ERP / APIs de negocio | En curso (siguiente: Fase 9 dashboard/informes) |
 | Multi-usuario / roles | No (por ahora) |
 | Ventas | Fuera de v1 (API futura) |
 
@@ -33,6 +34,7 @@ Quedó un esqueleto con login y cliente Supabase. Sobre eso se construye **Orí 
 | Auth | Cookie HMAC con `AUTH_*` (1 usuario) |
 | UI | Tailwind actual; sin nueva librería visual salvo charts cuando haga falta |
 | Metodología | Por fases; probar cada paso |
+| Stock tostado | Solo al **completar** la orden; `elemento_tostado_id` nullable hasta entonces |
 
 Detalle de ER y fases: [ARQUITECTURA-ORI-GESTION.md](./ARQUITECTURA-ORI-GESTION.md).
 
@@ -57,23 +59,34 @@ Detalle de ER y fases: [ARQUITECTURA-ORI-GESTION.md](./ARQUITECTURA-ORI-GESTION.
 src/
 ├── app/
 │   ├── login/
-│   ├── dashboard/          # Home post-login (vacío)
-│   └── api/auth/           # login / logout
-├── components/             # LoginForm, LogoutButton
+│   ├── dashboard/
+│   │   ├── registros/
+│   │   ├── finanzas/
+│   │   ├── compras/
+│   │   ├── inventario/
+│   │   ├── produccion/
+│   │   ├── capital/
+│   │   ├── activos/
+│   │   └── maestros/
+│   └── api/auth/
+├── components/
+│   ├── produccion/       # OrdenProduccionForm, CompletarTuesteForm
+│   ├── capital/
+│   └── ...
 ├── lib/
 │   ├── auth.ts
-│   ├── auth-redirect.ts
-│   └── supabase/           # client + server
+│   ├── gestion/          # nav, efectos, capital, …
+│   └── supabase/
 └── middleware.ts
 
 docs/
 ├── ARQUITECTURA-ORI-GESTION.md
 ├── DESARROLLADOR.md
-└── MANUAL-USUARIO.md
+├── MANUAL-USUARIO.md
+└── SUPABASE-MIGRACIONES.md
 
 supabase/
-├── migrations/
-│   └── 001_gestion_schema.sql
+├── migrations/           # 001 … 008
 └── scripts/
     └── drop-legacy-inventario.sql
 ```
@@ -92,6 +105,7 @@ AUTH_SECRET=...
 
 - `AUTH_*` **no** llevan `NEXT_PUBLIC_`.
 - Tras cambiar `NEXT_PUBLIC_*` en Vercel → **Redeploy** (se hornean en el build).
+- `DATABASE_URL` / `SUPABASE_DB_PASSWORD` solo en local para migraciones; **nunca** en Vercel.
 
 ---
 
@@ -105,7 +119,9 @@ npm run db:push     # aplica supabase/migrations/*.sql
 npm run db:status   # qué falta / qué ya está
 ```
 
-No hace falta pegar SQL en el chat ni en el Editor (salvo emergencia).
+Migraciones vigentes: `001` … `008` (capital/activos + tostado opcional).
+
+---
 
 ## Supabase: schema `gestion` y Exposed schemas
 
@@ -114,15 +130,8 @@ Las tablas de negocio viven en el schema **`gestion`**.
 Postgres crea el schema con el SQL; la **API** (PostgREST) solo ve lo listado en  
 **Project Settings → API → Exposed schemas**.
 
-- Por defecto solo está `public` → por eso antes nunca hizo falta este paso.
-- Agregar `gestion` **no cobra** (no es un add-on de pago). Solo habilita que la app lea/escriba esas tablas con la anon key.
+- Agregar `gestion` **no cobra**. Solo habilita lectura/escritura con la anon key.
 - Sin exponerlo, las tablas existen pero la app recibe 404.
-
-Pasos:
-
-1. Ejecutar `supabase/migrations/001_gestion_schema.sql` en SQL Editor.
-2. Settings → API → Exposed schemas → agregar `gestion` → Save.
-3. En Table Editor elegir schema `gestion` y verificar `meta`, `moneda`, `unidad_medida`, `tipo_operacion`.
 
 ---
 
@@ -132,6 +141,18 @@ Pasos:
 - Logout: `POST /api/auth/logout`
 - Middleware protege todo salvo login y estáticos
 - Redirect post-login: `/dashboard` (`safeRedirectPath`)
+
+---
+
+## Producción / tueste (detalle)
+
+| Momento | Qué pasa |
+|---------|----------|
+| Crear orden | Verde + `cantidad_verde`; `elemento_tostado_id` **opcional** (`008`) |
+| Completar | Obligatorio: tostado + `cantidad_tostada` → merma/rendimiento + movimientos de stock |
+| Anular | Reversión lógica según estado |
+
+UI: `OrdenProduccionForm` (crear/editar), `CompletarTuesteForm` (completar).
 
 ---
 
@@ -146,7 +167,8 @@ Pasos:
 | 5 | Finanzas + compras | Hecha (`004` + efectos al confirmar) |
 | 6 | Inventario + UoM | Hecha (`005` + stock por recepción) |
 | 7 | Producción | Hecha (`006` + tueste/merma) |
-| 8 | Capital + activos | Pendiente |
+| 7b | Tostado opcional hasta completar | Hecha (`008`) |
+| 8 | Capital + activos | Hecha (`007`) |
 | 9 | Dashboard e informes | Pendiente |
 | 10 | Seguridad, pruebas, API ventas | Pendiente |
 

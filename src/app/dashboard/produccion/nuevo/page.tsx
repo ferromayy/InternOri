@@ -27,7 +27,8 @@ export default async function NuevaOrdenProduccionPage() {
           Nueva orden de tueste
         </h1>
         <p className="mt-2 text-sm text-zinc-500">
-          Creá elementos de tipo café verde y café tostado en Maestros si todavía no existen.
+          Acá armás la tanda a tostar (verde + peso). El café tostado se elige al completar, cuando
+          ya tengas el peso final. El ingreso del verde al depósito se hace en Registros.
         </p>
       </header>
       <OrdenProduccionForm

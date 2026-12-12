@@ -15,9 +15,10 @@
 | Esqueleto (solo login) en repo + prod | Hecho |
 | Borrado tablas legacy vacías | Hecho (`drop-legacy-inventario.sql`) |
 | Doc auditoría / arquitectura | Hecho |
-| SQL `001_gestion_schema.sql` | Listo para ejecutar / en ejecución |
-| Exposed schemas → `gestion` | Pendiente en dashboard (gratis; no es cobro) |
-| Maestros UI + `002` | Pendiente |
+| Migraciones `001`–`008` | Aplicadas en Supabase |
+| Exposed schemas → `gestion` | Hecho |
+| Fases 1–8 (UI + efectos) | Hecho |
+| Fase 9 (dashboard / informes) | Pendiente |
 
 ### Por qué “Exposed schemas”
 
@@ -135,11 +136,15 @@ erDiagram
 | `lote` | Trazabilidad (café verde, etc.) |
 | `movimiento_inventario` | Entrada/salida/ajuste/merma/traslado/consumo/producción |
 
-### G. Producción (Fase 7)
+### G. Producción (Fase 7 + ajuste `008`)
 
 | Tabla | Rol |
 |-------|-----|
 | `orden_produccion` | Tueste / OP: verde → tostado, merma, rendimiento |
+
+- Al **crear**: `elemento_verde_id` + `cantidad_verde` obligatorios; `elemento_tostado_id` **nullable** (todavía no tostado).
+- Al **completar**: tostado + peso final obligatorios → merma/rendimiento + movimientos de inventario (sale verde, entra tostado).
+- Crear la orden **no** mueve stock.
 
 ### H. Capital (Fase 8)
 
@@ -193,12 +198,14 @@ Sin eso, PostgREST no verá las tablas nuevas aunque existan en Postgres.
 | `004_gestion_finanzas_compras.sql` | Caja, obligaciones, pagos, compras, recepción |
 | `005_gestion_inventario.sql` | Lotes + movimientos de inventario |
 | `006_gestion_produccion.sql` | Órdenes de tueste (merma / rendimiento) |
-| `007+` | Capital, etc. (fases siguientes) |
+| `007_gestion_capital_activos.sql` | Movimientos de capital + bienes de uso |
+| `008_produccion_tostado_opcional.sql` | `elemento_tostado_id` nullable hasta completar |
+| `009+` | Informes / ajustes (Fase 9+) |
 
 ---
 
 ## Avance
 
-1. `001`–`006` aplicadas; schema `gestion` expuesto.  
-2. Fases 1–7 listas (maestros → registros → finanzas/compras → inventario → producción).  
-3. Siguiente: capital + activos (Fase 8).
+1. `001`–`008` aplicadas; schema `gestion` expuesto.  
+2. Fases 1–8 listas (capital, activos, tostado opcional al crear OP).  
+3. Siguiente: dashboard e informes (Fase 9).

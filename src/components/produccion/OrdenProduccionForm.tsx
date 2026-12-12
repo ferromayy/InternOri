@@ -120,7 +120,7 @@ export function OrdenProduccionForm({
 
           <div className="space-y-1">
             <label htmlFor="elemento_verde_id" className={labelClassName}>
-              Café verde (sale del stock)
+              Café verde a tostar
             </label>
             <select
               id="elemento_verde_id"
@@ -138,28 +138,31 @@ export function OrdenProduccionForm({
                 </option>
               ))}
             </select>
+            <p className="text-xs text-zinc-500">
+              Al completar el tueste, esta cantidad sale del inventario.
+            </p>
           </div>
 
           <div className="space-y-1">
             <label htmlFor="elemento_tostado_id" className={labelClassName}>
-              Café tostado (entra al stock)
+              Café tostado (opcional por ahora)
             </label>
             <select
               id="elemento_tostado_id"
               name="elemento_tostado_id"
-              required
               defaultValue={initial?.elemento_tostado_id ?? ""}
               className={fieldClassName}
             >
-              <option value="" disabled>
-                Elegí elemento
-              </option>
+              <option value="">Todavía no tostado — completar después</option>
               {tostadosOpts.map((e) => (
                 <option key={e.id} value={e.id}>
                   {e.nombre}
                 </option>
               ))}
             </select>
+            <p className="text-xs text-zinc-500">
+              No entra al stock hasta que completes el tueste con el peso final.
+            </p>
           </div>
 
           <div className="grid gap-4 sm:grid-cols-3">
